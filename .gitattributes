@@ -1,0 +1,8 @@
+* text=auto
+*.glb binary
+*.gltf binary
+*.bin binary
+
+# Exclude from git archive when using --worktree-attributes
+output/ export-ignore
+.* export-ignore
