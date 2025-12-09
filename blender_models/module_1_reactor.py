@@ -84,11 +84,11 @@ def create_module_1():
     """创建模块1: 小型反应釜单元"""
     clear_scene()
     
-    # 材质
-    mat_steel = create_material("Steel_Gray", (0.5, 0.5, 0.52), 0.9, 0.25)
-    mat_pipe = create_material("Pipe_Metal", (0.45, 0.45, 0.48), 0.85, 0.3)
-    mat_valve = create_material("Valve_Dark", (0.3, 0.3, 0.32), 0.7, 0.4)
-    mat_base = create_material("Base_Gray", (0.4, 0.4, 0.42), 0.6, 0.5)
+    # 材质 - 科技风配色（绿色调）
+    mat_steel = create_material("Steel_Green", (0.4, 0.52, 0.45), 0.92, 0.2)       # 青绿钢材
+    mat_pipe = create_material("Pipe_Glow", (0.25, 0.45, 0.35), 0.88, 0.25)        # 绿色管道
+    mat_valve = create_material("Valve_Accent", (0.15, 0.35, 0.25), 0.75, 0.35)    # 深绿阀门
+    mat_base = create_material("Base_Dark", (0.12, 0.18, 0.15), 0.7, 0.4)          # 深色底座
     
     all_objects = []
     

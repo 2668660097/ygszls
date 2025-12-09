@@ -14,7 +14,7 @@
   },
   
   "camera": {
-    "initialPosition": { "x": 18, "y": 15, "z": 18 },
+    "initialPosition": { "x": 9, "y": 8, "z": 9 },
     "target": { "x": 0, "y": 1, "z": 0 },
     "fov": 55,
     "near": 0.1,
@@ -25,7 +25,7 @@
     {
       "id": "module_4",
       "name": "双球罐储存区",
-      "modelPath": "models/module_4_storage_tanks.glb",
+      "modelPath": "models/module_4_storage_tanks_4.glb",
       "position": { "x": 0, "y": 0, "z": 0 },
       "rotation": { "x": 0, "y": 0, "z": 0 },
       "scale": { "x": 1, "y": 1, "z": 1 },
@@ -47,8 +47,8 @@
     {
       "id": "module_1",
       "name": "小型反应釜单元",
-      "modelPath": "models/module_1_reactor.glb",
-      "position": { "x": 0, "y": 0, "z": -5 },
+      "modelPath": "models/module_1_reacto_1.glb",
+      "position": { "x": 0, "y": 0, "z": -2.2 },
       "rotation": { "x": 0, "y": 0, "z": 0 },
       "scale": { "x": 1, "y": 1, "z": 1 },
       "labelOffset": { "x": 0, "y": 3, "z": 0 },
@@ -68,8 +68,8 @@
     {
       "id": "module_2",
       "name": "压缩机组",
-      "modelPath": "models/module_2_compressor.glb",
-      "position": { "x": -5, "y": 0, "z": 0 },
+      "modelPath": "models/module_2_compressor_2.glb",
+      "position": { "x": -2.4, "y": 0, "z": 0 },
       "rotation": { "x": 0, "y": 90, "z": 0 },
       "scale": { "x": 1, "y": 1, "z": 1 },
       "labelOffset": { "x": 0, "y": 2.5, "z": 0 },
@@ -89,8 +89,8 @@
     {
       "id": "module_3",
       "name": "主反应器系统",
-      "modelPath": "models/module_3_main_reactor.glb",
-      "position": { "x": 0, "y": 0, "z": 5 },
+      "modelPath": "models/module_3_main_reactor_3.glb",
+      "position": { "x": 0, "y": 0, "z": 2.2 },
       "rotation": { "x": 0, "y": 180, "z": 0 },
       "scale": { "x": 1, "y": 1, "z": 1 },
       "labelOffset": { "x": 0, "y": 4.5, "z": 0 },
@@ -111,8 +111,8 @@
     {
       "id": "module_5",
       "name": "换热器单元",
-      "modelPath": "models/module_5_heat_exchanger.glb",
-      "position": { "x": 5, "y": 0, "z": 0 },
+      "modelPath": "models/module_5_heat_exchanger_5.glb",
+      "position": { "x": 2.4, "y": 0, "z": 0 },
       "rotation": { "x": 0, "y": -90, "z": 0 },
       "scale": { "x": 1, "y": 1, "z": 1 },
       "labelOffset": { "x": 0, "y": 2.5, "z": 0 },

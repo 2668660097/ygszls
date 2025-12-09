@@ -58,13 +58,13 @@ def create_module_3():
     """创建模块3: 主反应器系统"""
     clear_scene()
     
-    # 材质
-    mat_steel = create_material("Steel_Gray", (0.5, 0.5, 0.52), 0.9, 0.25)
-    mat_tank = create_material("Tank_Light", (0.55, 0.55, 0.58), 0.85, 0.28)
-    mat_pipe = create_material("Pipe_Metal", (0.45, 0.45, 0.48), 0.85, 0.3)
-    mat_valve = create_material("Valve_Dark", (0.3, 0.3, 0.32), 0.7, 0.4)
-    mat_base = create_material("Base_Gray", (0.4, 0.4, 0.42), 0.6, 0.5)
-    mat_box = create_material("Control_Box", (0.38, 0.4, 0.42), 0.6, 0.45)
+    # 材质 - 科技风配色（红橙色调）
+    mat_steel = create_material("Steel_Warm", (0.55, 0.45, 0.42), 0.92, 0.2)       # 暖灰钢材
+    mat_tank = create_material("Tank_Tech", (0.58, 0.5, 0.48), 0.88, 0.22)         # 科技暖色罐体
+    mat_pipe = create_material("Pipe_Glow", (0.5, 0.35, 0.3), 0.88, 0.25)          # 红棕管道
+    mat_valve = create_material("Valve_Accent", (0.4, 0.25, 0.2), 0.75, 0.35)      # 深红阀门
+    mat_base = create_material("Base_Dark", (0.18, 0.12, 0.1), 0.7, 0.4)           # 深色底座
+    mat_box = create_material("Control_Box", (0.35, 0.28, 0.25), 0.65, 0.4)        # 控制箱
     
     all_objects = []
     

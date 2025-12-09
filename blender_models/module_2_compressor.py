@@ -60,13 +60,13 @@ def create_module_2():
     """创建模块2: 压缩机组"""
     clear_scene()
     
-    # 材质
-    mat_steel = create_material("Steel_Gray", (0.5, 0.5, 0.52), 0.9, 0.25)
-    mat_engine = create_material("Engine_Dark", (0.35, 0.35, 0.38), 0.8, 0.35)
-    mat_pipe = create_material("Pipe_Metal", (0.45, 0.45, 0.48), 0.85, 0.3)
-    mat_valve = create_material("Valve_Dark", (0.3, 0.3, 0.32), 0.7, 0.4)
-    mat_base = create_material("Base_Gray", (0.4, 0.4, 0.42), 0.6, 0.5)
-    mat_tank = create_material("Tank_Light", (0.55, 0.55, 0.58), 0.85, 0.28)
+    # 材质 - 科技风配色（青蓝色调）
+    mat_steel = create_material("Steel_Cyan", (0.4, 0.5, 0.55), 0.92, 0.2)         # 青蓝钢材
+    mat_engine = create_material("Engine_Tech", (0.2, 0.3, 0.38), 0.85, 0.3)       # 深蓝发动机
+    mat_pipe = create_material("Pipe_Glow", (0.25, 0.42, 0.52), 0.88, 0.25)        # 青色管道
+    mat_valve = create_material("Valve_Accent", (0.15, 0.28, 0.38), 0.75, 0.35)    # 深青阀门
+    mat_base = create_material("Base_Dark", (0.1, 0.15, 0.2), 0.7, 0.4)            # 深色底座
+    mat_tank = create_material("Tank_Tech", (0.45, 0.55, 0.62), 0.88, 0.22)        # 科技蓝罐体
     
     all_objects = []
     

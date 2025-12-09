@@ -34,6 +34,11 @@ class IndustrialSceneLoader {
         this.animationId = null;
         this.clock = new THREE.Clock();
         
+        // 科技感效果
+        this.glowingObjects = [];
+        this.energyLines = [];
+        this.time = 0;
+        
         this.init();
     }
     
@@ -52,36 +57,124 @@ class IndustrialSceneLoader {
     
     setupScene() {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x0a1628);
-        this.scene.fog = new THREE.Fog(0x0a1628, 20, 100);
+        this.scene.background = new THREE.Color(0x050a12);
+        this.scene.fog = new THREE.FogExp2(0x050a12, 0.015);
         
-        // 添加地面网格
-        const gridHelper = new THREE.GridHelper(40, 40, 0x40e0ff, 0x1a2a3a);
-        gridHelper.material.opacity = 0.3;
+        // 科技感地面
+        this.createTechFloor();
+        
+        // 环境粒子效果
+        this.createAmbientParticles();
+    }
+    
+    createTechFloor() {
+        // 主网格 - 大格子
+        const gridHelper = new THREE.GridHelper(30, 15, 0x00ffff, 0x0a2030);
+        gridHelper.material.opacity = 0.4;
         gridHelper.material.transparent = true;
         this.scene.add(gridHelper);
         
-        // 添加坐标轴
-        const axesHelper = new THREE.AxesHelper(5);
-        this.scene.add(axesHelper);
+        // 细网格
+        const gridHelper2 = new THREE.GridHelper(30, 60, 0x40e0ff, 0x0a1525);
+        gridHelper2.material.opacity = 0.15;
+        gridHelper2.material.transparent = true;
+        gridHelper2.position.y = 0.01;
+        this.scene.add(gridHelper2);
+        
+        // 发光地面圆环
+        const ringGeometry = new THREE.RingGeometry(4, 4.1, 64);
+        const ringMaterial = new THREE.MeshBasicMaterial({
+            color: 0x00ffff,
+            transparent: true,
+            opacity: 0.6,
+            side: THREE.DoubleSide
+        });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.02;
+        this.scene.add(ring);
+        this.glowingObjects.push({ mesh: ring, baseOpacity: 0.6, pulseSpeed: 2 });
+        
+        // 外圈
+        const ring2Geometry = new THREE.RingGeometry(6, 6.05, 64);
+        const ring2 = new THREE.Mesh(ring2Geometry, ringMaterial.clone());
+        ring2.rotation.x = -Math.PI / 2;
+        ring2.position.y = 0.02;
+        ring2.material.opacity = 0.3;
+        this.scene.add(ring2);
+        this.glowingObjects.push({ mesh: ring2, baseOpacity: 0.3, pulseSpeed: 1.5 });
+        
+        // 地面反射平面
+        const floorGeometry = new THREE.PlaneGeometry(30, 30);
+        const floorMaterial = new THREE.MeshStandardMaterial({
+            color: 0x050810,
+            metalness: 0.9,
+            roughness: 0.4,
+            transparent: true,
+            opacity: 0.8
+        });
+        const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.01;
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+    }
+    
+    createAmbientParticles() {
+        const particleCount = 200;
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        
+        for (let i = 0; i < particleCount; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 25;
+            positions[i * 3 + 1] = Math.random() * 12;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 25;
+            
+            const color = new THREE.Color();
+            color.setHSL(0.5 + Math.random() * 0.1, 0.8, 0.6);
+            colors[i * 3] = color.r;
+            colors[i * 3 + 1] = color.g;
+            colors[i * 3 + 2] = color.b;
+        }
+        
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        
+        const material = new THREE.PointsMaterial({
+            size: 0.05,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+        
+        this.particles = new THREE.Points(geometry, material);
+        this.scene.add(this.particles);
     }
     
     setupRenderer() {
         this.renderer = new THREE.WebGLRenderer({
             antialias: true,
-            alpha: true
+            alpha: true,
+            powerPreference: 'high-performance'
         });
         
         const rect = this.container.getBoundingClientRect();
         this.renderer.setSize(rect.width, rect.height);
-        this.renderer.setPixelRatio(window.devicePixelRatio);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        // toneMapping 兼容旧版本
+        
+        // 增强色调映射
         if (THREE.ACESFilmicToneMapping) {
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            this.renderer.toneMappingExposure = 1;
+            this.renderer.toneMappingExposure = 1.2;
         }
+        
+        // 启用物理正确光照
+        this.renderer.physicallyCorrectLights = true;
+        this.renderer.outputEncoding = THREE.sRGBEncoding || THREE.LinearEncoding;
         
         this.container.appendChild(this.renderer.domElement);
     }
@@ -110,32 +203,93 @@ class IndustrialSceneLoader {
     }
     
     setupLights() {
-        // 环境光
-        const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+        // 深色环境光
+        const ambientLight = new THREE.AmbientLight(0x1a2a3a, 0.3);
         this.scene.add(ambientLight);
         
-        // 主方向光
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-        directionalLight.position.set(50, 50, 30);
+        // 主方向光 - 冷白色
+        const directionalLight = new THREE.DirectionalLight(0xeef4ff, 0.8);
+        directionalLight.position.set(30, 40, 20);
         directionalLight.castShadow = true;
         directionalLight.shadow.mapSize.width = 2048;
         directionalLight.shadow.mapSize.height = 2048;
         directionalLight.shadow.camera.near = 0.5;
-        directionalLight.shadow.camera.far = 200;
-        directionalLight.shadow.camera.left = -50;
-        directionalLight.shadow.camera.right = 50;
-        directionalLight.shadow.camera.top = 50;
-        directionalLight.shadow.camera.bottom = -50;
+        directionalLight.shadow.camera.far = 100;
+        directionalLight.shadow.camera.left = -20;
+        directionalLight.shadow.camera.right = 20;
+        directionalLight.shadow.camera.top = 20;
+        directionalLight.shadow.camera.bottom = -20;
+        directionalLight.shadow.bias = -0.0001;
         this.scene.add(directionalLight);
         
-        // 半球光
-        const hemisphereLight = new THREE.HemisphereLight(0x40e0ff, 0x080820, 0.3);
+        // 半球光 - 科技感蓝绿色
+        const hemisphereLight = new THREE.HemisphereLight(0x00ffff, 0x0a0a20, 0.4);
         this.scene.add(hemisphereLight);
         
-        // 补光
-        const fillLight = new THREE.DirectionalLight(0x40e0ff, 0.3);
-        fillLight.position.set(-30, 20, -30);
-        this.scene.add(fillLight);
+        // 青色边缘光（从左侧）
+        const rimLight1 = new THREE.DirectionalLight(0x00ffff, 0.5);
+        rimLight1.position.set(-15, 8, 0);
+        this.scene.add(rimLight1);
+        
+        // 紫色边缘光（从右侧）
+        const rimLight2 = new THREE.DirectionalLight(0x8844ff, 0.3);
+        rimLight2.position.set(15, 8, 0);
+        this.scene.add(rimLight2);
+        
+        // 中心点光源 - 模拟核心发光
+        const centerLight = new THREE.PointLight(0x00ff88, 1, 10);
+        centerLight.position.set(0, 2, 0);
+        this.scene.add(centerLight);
+        this.centerLight = centerLight;
+        // 补光点在模块加载后动态创建
+    }
+
+    createAccentLightsFromModules() {
+        if (!this.modules || this.modules.size === 0) return;
+        this.modules.forEach((m) => {
+            const color = new THREE.Color(m.config.highlightColor || '#40e0ff');
+            const light = new THREE.PointLight(color, 0.6, 5);
+            light.position.set(m.mesh.position.x, 1.5, m.mesh.position.z);
+            this.scene.add(light);
+        });
+    }
+
+    // 自动紧凑布局：让四周模块贴近中心模块，保留指定缝隙
+    autoCompactLayout(gap = 0.25) {
+        const center = this.modules.get('module_4') || Array.from(this.modules.values())[0];
+        if (!center) return;
+        center.mesh.updateWorldMatrix(true, true);
+        const centerBox = new THREE.Box3().setFromObject(center.mesh);
+        
+        const adjust = (id, axis, which, targetEdge) => {
+            const m = this.modules.get(id);
+            if (!m) return;
+            m.mesh.updateWorldMatrix(true, true);
+            const box = new THREE.Box3().setFromObject(m.mesh);
+            let delta = 0;
+            if (axis === 'z' && which === 'max') {
+                const target = centerBox.min.z - gap;
+                delta = target - box.max.z;
+                m.mesh.position.z += delta;
+            } else if (axis === 'z' && which === 'min') {
+                const target = centerBox.max.z + gap;
+                delta = target - box.min.z;
+                m.mesh.position.z += delta;
+            } else if (axis === 'x' && which === 'max') {
+                const target = centerBox.min.x - gap;
+                delta = target - box.max.x;
+                m.mesh.position.x += delta;
+            } else if (axis === 'x' && which === 'min') {
+                const target = centerBox.max.x + gap;
+                delta = target - box.min.x;
+                m.mesh.position.x += delta;
+            }
+        };
+        // 前后左右贴边
+        adjust('module_1', 'z', 'max'); // 前：其maxZ贴中心minZ
+        adjust('module_3', 'z', 'min'); // 后：其minZ贴中心maxZ
+        adjust('module_2', 'x', 'max'); // 左：其maxX贴中心minX
+        adjust('module_5', 'x', 'min'); // 右：其minX贴中心maxX
     }
     
     setupLoader() {
@@ -183,6 +337,12 @@ class IndustrialSceneLoader {
             
             await Promise.all(loadPromises);
             
+            // 自动收紧布局
+            this.autoCompactLayout(0.2);
+            
+            // 根据模块位置与高亮色添加补光点
+            this.createAccentLightsFromModules();
+
             // 创建模块间连接管道（可选）
             if (this.config.connections) {
                 this.createConnections(this.config.connections);
@@ -274,15 +434,8 @@ class IndustrialSceneLoader {
                         highlightColor: moduleConfig.highlightColor
                     };
                     
-                    // 启用阴影
-                    model.traverse((child) => {
-                        if (child.isMesh) {
-                            child.castShadow = true;
-                            child.receiveShadow = true;
-                            // 保存原始材质
-                            child.userData.originalMaterial = child.material.clone();
-                        }
-                    });
+                    // 增强材质和阴影
+                    this.enhanceModelMaterials(model, moduleConfig.highlightColor);
                     
                     this.scene.add(model);
                     
@@ -359,15 +512,15 @@ class IndustrialSceneLoader {
         
         labelContainer.appendChild(labelDiv);
         
-        const labelPosition = new THREE.Vector3(
-            config.position.x + (config.labelOffset?.x || 0),
-            config.position.y + (config.labelOffset?.y || 2),
-            config.position.z + (config.labelOffset?.z || 0)
+        const offset = new THREE.Vector3(
+            (config.labelOffset?.x || 0),
+            (config.labelOffset?.y || 2),
+            (config.labelOffset?.z || 0)
         );
         
         this.labels.push({
             element: labelDiv,
-            position: labelPosition,
+            offset: offset,
             moduleId: config.id
         });
         
@@ -381,7 +534,10 @@ class IndustrialSceneLoader {
     
     updateLabels() {
         this.labels.forEach(label => {
-            const screenPosition = label.position.clone();
+            const mod = this.modules.get(label.moduleId);
+            if (!mod) return;
+            const worldPos = mod.mesh.position.clone().add(label.offset);
+            const screenPosition = worldPos.clone();
             screenPosition.project(this.camera);
             
             const rect = this.container.getBoundingClientRect();
@@ -395,7 +551,7 @@ class IndustrialSceneLoader {
                 label.element.style.top = `${y}px`;
                 
                 // 根据距离调整透明度
-                const distance = this.camera.position.distanceTo(label.position);
+                const distance = this.camera.position.distanceTo(worldPos);
                 const opacity = Math.max(0.3, Math.min(1, 1 - (distance - 10) / 50));
                 label.element.style.opacity = opacity;
             } else {
@@ -642,7 +798,38 @@ class IndustrialSceneLoader {
         }
     }
     
-    // ===== 连接管道（可选） =====
+    // ===== 材质增强 =====
+    enhanceModelMaterials(model, highlightColor) {
+        const hColor = new THREE.Color(highlightColor || '#40e0ff');
+        
+        model.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+                
+                // 克隆材质以便修改
+                if (child.material) {
+                    child.material = child.material.clone();
+                    
+                    // 增强金属感
+                    if (child.material.metalness !== undefined) {
+                        child.material.metalness = Math.max(child.material.metalness, 0.3);
+                        child.material.roughness = Math.min(child.material.roughness, 0.7);
+                    }
+                    
+                    // 添加微弱的边缘发光
+                    child.material.emissive = hColor.clone().multiplyScalar(0.05);
+                    child.material.emissiveIntensity = 0.3;
+                    
+                    // 保存原始材质用于高亮切换
+                    child.userData.originalMaterial = child.material.clone();
+                    child.userData.highlightColor = hColor;
+                }
+            }
+        });
+    }
+    
+    // ===== 连接管道（科技感发光管道） =====
     createConnections(connections) {
         connections.forEach(conn => {
             const fromModule = this.modules.get(conn.from);
@@ -651,21 +838,94 @@ class IndustrialSceneLoader {
             if (fromModule && toModule) {
                 const start = fromModule.mesh.position.clone();
                 const end = toModule.mesh.position.clone();
-                start.y += 1;
-                end.y += 1;
+                start.y += 0.8;
+                end.y += 0.8;
                 
-                const points = [start, end];
-                const geometry = new THREE.BufferGeometry().setFromPoints(points);
-                const material = new THREE.LineBasicMaterial({
-                    color: conn.color || 0x40e0ff,
+                // 创建曲线路径（平滑连接）
+                const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+                mid.y += 0.5;
+                
+                const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+                const points = curve.getPoints(30);
+                
+                // 发光管道
+                const tubeGeometry = new THREE.TubeGeometry(
+                    new THREE.CatmullRomCurve3(points),
+                    20, 0.03, 8, false
+                );
+                
+                const color = new THREE.Color(conn.color || 0x40e0ff);
+                const tubeMaterial = new THREE.MeshBasicMaterial({
+                    color: color,
                     transparent: true,
-                    opacity: 0.5
+                    opacity: 0.8
                 });
                 
-                const line = new THREE.Line(geometry, material);
-                line.userData.isConnection = true;
-                this.scene.add(line);
+                const tube = new THREE.Mesh(tubeGeometry, tubeMaterial);
+                tube.userData.isConnection = true;
+                this.scene.add(tube);
+                
+                // 外层发光效果
+                const glowGeometry = new THREE.TubeGeometry(
+                    new THREE.CatmullRomCurve3(points),
+                    20, 0.06, 8, false
+                );
+                const glowMaterial = new THREE.MeshBasicMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 0.2,
+                    side: THREE.BackSide
+                });
+                const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                this.scene.add(glow);
+                
+                // 流动粒子
+                this.createFlowParticles(points, color);
+                
+                // 添加到能量线列表以便动画
+                this.energyLines.push({
+                    tube: tube,
+                    glow: glow,
+                    color: color,
+                    baseOpacity: 0.8
+                });
             }
+        });
+    }
+    
+    createFlowParticles(pathPoints, color) {
+        const particleCount = 5;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        
+        for (let i = 0; i < particleCount; i++) {
+            const t = i / particleCount;
+            const idx = Math.floor(t * (pathPoints.length - 1));
+            const point = pathPoints[idx];
+            positions[i * 3] = point.x;
+            positions[i * 3 + 1] = point.y;
+            positions[i * 3 + 2] = point.z;
+        }
+        
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        
+        const material = new THREE.PointsMaterial({
+            color: color,
+            size: 0.1,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const particles = new THREE.Points(geometry, material);
+        particles.userData.pathPoints = pathPoints;
+        particles.userData.particleCount = particleCount;
+        this.scene.add(particles);
+        
+        this.energyLines.push({
+            particles: particles,
+            pathPoints: pathPoints,
+            offset: Math.random()
         });
     }
     
@@ -726,8 +986,10 @@ class IndustrialSceneLoader {
     }
     
     resetCamera() {
-        this.camera.position.set(15, 12, 15);
-        this.controls.target.set(0, 1, 0);
+        const p = this.config?.camera?.initialPosition || { x: 12, y: 10, z: 12 };
+        const t = this.config?.camera?.target || { x: 0, y: 1, z: 0 };
+        this.camera.position.set(p.x, p.y, p.z);
+        this.controls.target.set(t.x, t.y, t.z);
         this.controls.update();
     }
     
@@ -735,10 +997,72 @@ class IndustrialSceneLoader {
         this.animationId = requestAnimationFrame(() => this.animate());
         
         const delta = this.clock.getDelta();
+        this.time += delta;
         
         this.controls.update();
         this.updateLabels();
+        this.updateEffects();
         this.renderer.render(this.scene, this.camera);
+    }
+    
+    updateEffects() {
+        // 更新发光物体（脉冲效果）
+        this.glowingObjects.forEach(obj => {
+            if (obj.mesh && obj.mesh.material) {
+                const pulse = Math.sin(this.time * obj.pulseSpeed) * 0.3 + 0.7;
+                obj.mesh.material.opacity = obj.baseOpacity * pulse;
+            }
+        });
+        
+        // 更新中心点光源
+        if (this.centerLight) {
+            this.centerLight.intensity = 0.8 + Math.sin(this.time * 3) * 0.4;
+        }
+        
+        // 更新环境粒子
+        if (this.particles) {
+            this.particles.rotation.y += 0.0003;
+            const positions = this.particles.geometry.attributes.position.array;
+            for (let i = 0; i < positions.length; i += 3) {
+                positions[i + 1] += Math.sin(this.time + i) * 0.002;
+            }
+            this.particles.geometry.attributes.position.needsUpdate = true;
+        }
+        
+        // 更新能量线和流动粒子
+        this.energyLines.forEach(line => {
+            // 管道脉冲
+            if (line.tube && line.tube.material) {
+                const pulse = Math.sin(this.time * 4) * 0.2 + 0.8;
+                line.tube.material.opacity = line.baseOpacity * pulse;
+            }
+            if (line.glow && line.glow.material) {
+                const pulse = Math.sin(this.time * 4) * 0.1 + 0.2;
+                line.glow.material.opacity = pulse;
+            }
+            
+            // 流动粒子动画
+            if (line.particles && line.pathPoints) {
+                const positions = line.particles.geometry.attributes.position.array;
+                const count = line.particles.userData.particleCount;
+                const pathLen = line.pathPoints.length;
+                
+                for (let i = 0; i < count; i++) {
+                    const t = ((this.time * 0.5 + line.offset + i / count) % 1);
+                    const idx = Math.floor(t * (pathLen - 1));
+                    const nextIdx = Math.min(idx + 1, pathLen - 1);
+                    const frac = t * (pathLen - 1) - idx;
+                    
+                    const p1 = line.pathPoints[idx];
+                    const p2 = line.pathPoints[nextIdx];
+                    
+                    positions[i * 3] = p1.x + (p2.x - p1.x) * frac;
+                    positions[i * 3 + 1] = p1.y + (p2.y - p1.y) * frac;
+                    positions[i * 3 + 2] = p1.z + (p2.z - p1.z) * frac;
+                }
+                line.particles.geometry.attributes.position.needsUpdate = true;
+            }
+        });
     }
     
     dispose() {

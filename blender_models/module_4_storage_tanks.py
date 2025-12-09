@@ -9,7 +9,12 @@ import math
 import os
 
 def clear_scene():
-    bpy.ops.object.select_all(action='SELECT')
+    for obj in list(bpy.data.objects):
+        try:
+            obj.hide_set(False)
+        except Exception:
+            pass
+        obj.select_set(True)
     bpy.ops.object.delete(use_global=False)
     for block in bpy.data.meshes:
         if block.users == 0:
@@ -17,6 +22,13 @@ def clear_scene():
     for block in bpy.data.materials:
         if block.users == 0:
             bpy.data.materials.remove(block)
+
+def remove_objects_by_prefixes(prefixes):
+    for obj in list(bpy.data.objects):
+        for p in prefixes:
+            if obj.name.startswith(p):
+                bpy.data.objects.remove(obj, do_unlink=True)
+                break
 
 def create_material(name, color, metallic=0.8, roughness=0.3):
     mat = bpy.data.materials.new(name=name)
@@ -57,14 +69,26 @@ def create_torus(name, major_radius, minor_radius, location, rotation=(0,0,0)):
 def create_module_4():
     """创建模块4: 双球罐储存区"""
     clear_scene()
+    remove_objects_by_prefixes([
+        "Base_Frame_",
+        "Connect_Pipe",
+        "Main_Inlet",
+        "Main_Outlet",
+        "Valve_",
+        "Pressure_Gauge_",
+        "Vent",
+        "Safety",
+        "Sphere1_Top_Nozzle",
+        "Sphere2_Top_Nozzle"
+    ])
     
-    # 材质
-    mat_steel = create_material("Steel_Gray", (0.5, 0.5, 0.52), 0.9, 0.25)
-    mat_tank = create_material("Tank_Light", (0.55, 0.55, 0.58), 0.85, 0.28)
-    mat_pipe = create_material("Pipe_Metal", (0.45, 0.45, 0.48), 0.85, 0.3)
-    mat_valve = create_material("Valve_Dark", (0.3, 0.3, 0.32), 0.7, 0.4)
-    mat_base = create_material("Base_Gray", (0.4, 0.4, 0.42), 0.6, 0.5)
-    mat_frame = create_material("Frame_Dark", (0.35, 0.35, 0.38), 0.7, 0.4)
+    # 材质 - 科技风配色（带青色/蓝色调）
+    mat_steel = create_material("Steel_Cyan", (0.45, 0.52, 0.55), 0.92, 0.2)      # 青灰钢材
+    mat_tank = create_material("Tank_Tech", (0.5, 0.55, 0.6), 0.88, 0.22)         # 科技蓝灰罐体
+    mat_pipe = create_material("Pipe_Glow", (0.3, 0.45, 0.5), 0.85, 0.25)         # 青色管道
+    mat_valve = create_material("Valve_Accent", (0.2, 0.35, 0.4), 0.75, 0.35)     # 深青阀门
+    mat_base = create_material("Base_Dark", (0.15, 0.2, 0.25), 0.7, 0.4)          # 深色底座
+    mat_frame = create_material("Frame_Tech", (0.25, 0.32, 0.38), 0.8, 0.3)       # 科技框架
     
     all_objects = []
     
@@ -73,19 +97,7 @@ def create_module_4():
     base.data.materials.append(mat_base)
     all_objects.append(base)
     
-    # 底座边框
-    frame_positions = [
-        (-1.7, 0, 0.1), (1.7, 0, 0.1),  # 左右边
-        (0, -1.05, 0.1), (0, 1.05, 0.1)  # 前后边
-    ]
-    frame_scales = [
-        (0.1, 22, 0.15), (0.1, 22, 0.15),
-        (34, 0.1, 0.15), (34, 0.1, 0.15)
-    ]
-    for i, (pos, scale) in enumerate(zip(frame_positions, frame_scales)):
-        frame = create_cube(f"Base_Frame_{i}", 0.5, pos, scale)
-        frame.data.materials.append(mat_frame)
-        all_objects.append(frame)
+    # 底座边框（按需求移除，防止出现类似“管”的视觉效果）
     
     # ===== 大型球罐1（后方） =====
     sphere_tank1 = create_sphere("Sphere_Tank_1", 0.65, (-0.5, 0.3, 1.0))
@@ -96,11 +108,6 @@ def create_module_4():
     ring1 = create_torus("Sphere1_Ring", 0.67, 0.025, (-0.5, 0.3, 1.0))
     ring1.data.materials.append(mat_steel)
     all_objects.append(ring1)
-    
-    # 球罐1顶部管道接口
-    top_nozzle1 = create_cylinder("Sphere1_Top_Nozzle", 0.08, 0.2, (-0.5, 0.3, 1.7))
-    top_nozzle1.data.materials.append(mat_pipe)
-    all_objects.append(top_nozzle1)
     
     # 球罐1支撑腿（4个）
     for i in range(4):
@@ -120,11 +127,6 @@ def create_module_4():
     ring2 = create_torus("Sphere2_Ring", 0.57, 0.02, (-0.5, -0.5, 0.85))
     ring2.data.materials.append(mat_steel)
     all_objects.append(ring2)
-    
-    # 球罐2顶部管道
-    top_nozzle2 = create_cylinder("Sphere2_Top_Nozzle", 0.06, 0.15, (-0.5, -0.5, 1.45))
-    top_nozzle2.data.materials.append(mat_pipe)
-    all_objects.append(top_nozzle2)
     
     # 球罐2支撑腿
     for i in range(4):
@@ -151,68 +153,7 @@ def create_module_4():
     cone_bottom.data.materials.append(mat_tank)
     all_objects.append(cone_bottom)
     
-    # ===== 管道系统 =====
-    # 球罐间连接管（水平）
-    connect_pipe1 = create_cylinder("Connect_Pipe_Spheres", 0.05, 0.8, (-0.5, -0.1, 1.5), (math.pi/2, 0, 0))
-    connect_pipe1.data.materials.append(mat_pipe)
-    all_objects.append(connect_pipe1)
-    
-    # 到圆筒罐的连接管
-    connect_pipe2 = create_cylinder("Connect_Pipe_To_Tank", 0.05, 1.0, (0.15, 0.15, 1.3), (0, math.pi/2, math.pi/6))
-    connect_pipe2.data.materials.append(mat_pipe)
-    all_objects.append(connect_pipe2)
-    
-    # 主进料管（垂直）
-    inlet_main = create_cylinder("Main_Inlet", 0.06, 1.5, (-1.3, 0, 0.95))
-    inlet_main.data.materials.append(mat_pipe)
-    all_objects.append(inlet_main)
-    
-    # 主出料管
-    outlet_main = create_cylinder("Main_Outlet", 0.06, 0.8, (0.8, 0, 0.1), (0, math.pi/2, 0))
-    outlet_main.data.materials.append(mat_pipe)
-    all_objects.append(outlet_main)
-    
-    # ===== 阀门 =====
-    valve_positions = [
-        (-0.5, 0.3, 1.85),   # 球罐1顶部
-        (-0.5, -0.5, 1.58),  # 球罐2顶部
-        (-1.3, 0, 0.5),      # 主进料管
-        (0.8, -0.5, 1.0),    # 圆筒罐侧面
-    ]
-    for i, pos in enumerate(valve_positions):
-        valve = create_cube(f"Valve_{i}", 0.1, pos, (1, 1.2, 1))
-        valve.data.materials.append(mat_valve)
-        all_objects.append(valve)
-        
-        # 阀门手轮
-        wheel_offset = (0, 0.1, 0) if i < 2 else (0.1, 0, 0)
-        wheel_rot = (math.pi/2, 0, 0) if i < 2 else (0, math.pi/2, 0)
-        wheel_pos = (pos[0] + wheel_offset[0], pos[1] + wheel_offset[1], pos[2] + wheel_offset[2])
-        wheel = create_torus(f"Valve_Wheel_{i}", 0.05, 0.01, wheel_pos, wheel_rot)
-        wheel.data.materials.append(mat_valve)
-        all_objects.append(wheel)
-    
-    # ===== 仪表和传感器 =====
-    # 液位计（球罐侧面）
-    level_gauge1 = create_cylinder("Level_Gauge_1", 0.025, 0.6, (-0.5 + 0.67, 0.3, 1.0), (0, 0, math.pi/6))
-    level_gauge1.data.materials.append(mat_pipe)
-    all_objects.append(level_gauge1)
-    
-    # 压力表
-    for i, pos in enumerate([(-0.5, 0.98, 1.0), (0.8, 0.35, 1.2)]):
-        gauge = create_cylinder(f"Pressure_Gauge_{i}", 0.04, 0.02, pos, (math.pi/2, 0, 0))
-        gauge.data.materials.append(mat_valve)
-        all_objects.append(gauge)
-    
-    # ===== 安全泄放阀 =====
-    safety_valve = create_cylinder("Safety_Valve", 0.04, 0.2, (-0.5, 0.3, 1.9))
-    safety_valve.data.materials.append(mat_valve)
-    all_objects.append(safety_valve)
-    
-    # 泄放管
-    vent = create_cylinder("Vent_Stack", 0.03, 0.3, (-0.5, 0.3, 2.15))
-    vent.data.materials.append(mat_pipe)
-    all_objects.append(vent)
+    # （已移除所有外延管道、阀门、仪表）
     
     # 应用变换
     bpy.ops.object.select_all(action='DESELECT')
