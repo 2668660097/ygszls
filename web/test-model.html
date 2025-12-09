@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模型居中测试</title>
+    <style>
+        body {
+            margin: 0;
+            background: #0f1419;
+            font-family: Arial, sans-serif;
+        }
+        
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 100;
+        }
+        
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin: -10px 0 0 -10px;
+            pointer-events: none;
+            z-index: 50;
+        }
+        
+        .crosshair::before,
+        .crosshair::after {
+            content: '';
+            position: absolute;
+            background: #ff0000;
+        }
+        
+        .crosshair::before {
+            left: 50%;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            margin-left: -1px;
+        }
+        
+        .crosshair::after {
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            margin-top: -1px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="info">
+            <div>按键控制：</div>
+            <div>R - 重置视角</div>
+            <div>1-5 - 切换模型</div>
+            <div>鼠标 - 旋转/缩放</div>
+        </div>
+        <div class="crosshair"></div>
+    </div>
+
+    <!-- Three.js 库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        class TestViewer {
+            constructor() {
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.controls = null;
+                this.currentModel = null;
+                this.container = document.getElementById('container');
+                
+                this.init();
+            }
+            
+            init() {
+                console.log('初始化测试查看器...');
+                
+                this.setupScene();
+                this.setupRenderer();
+                this.setupCamera();
+                this.setupControls();
+                this.setupLights();
+                this.setupEvents();
+                
+                this.animate();
+                this.loadTestModel();
+                
+                console.log('测试查看器初始化完成');
+            }
+            
+            setupScene() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x0f1419);
+                
+                // 添加网格辅助线
+                const gridHelper = new THREE.GridHelper(20, 20, 0x444444, 0x222222);
+                this.scene.add(gridHelper);
+                
+                // 添加坐标轴
+                const axesHelper = new THREE.AxesHelper(5);
+                this.scene.add(axesHelper);
+            }
+            
+            setupRenderer() {
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                
+                this.container.appendChild(this.renderer.domElement);
+            }
+            
+            setupCamera() {
+                const aspect = this.container.clientWidth / this.container.clientHeight;
+                this.camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+                this.camera.position.set(8, 5, 8);
+                this.camera.lookAt(0, 0, 0);
+            }
+            
+            setupControls() {
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.05;
+                this.controls.target.set(0, 0, 0);
+                this.controls.update();
+            }
+            
+            setupLights() {
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+                this.scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+                directionalLight.position.set(10, 10, 5);
+                directionalLight.castShadow = true;
+                this.scene.add(directionalLight);
+            }
+            
+            setupEvents() {
+                window.addEventListener('resize', () => this.onWindowResize());
+                
+                document.addEventListener('keydown', (e) => {
+                    switch(e.code) {
+                        case 'KeyR':
+                            this.resetCamera();
+                            break;
+                        case 'Digit1':
+                        case 'Digit2':
+                        case 'Digit3':
+                        case 'Digit4':
+                        case 'Digit5':
+                            this.loadTestModel();
+                            break;
+                    }
+                });
+            }
+            
+            loadTestModel() {
+                // 清除当前模型
+                if (this.currentModel) {
+                    this.scene.remove(this.currentModel);
+                }
+                
+                // 创建测试几何体
+                const geometry = new THREE.BoxGeometry(2, 1, 0.5);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: 0x2c5aa0,
+                    metalness: 0.7,
+                    roughness: 0.3
+                });
+                
+                const cube = new THREE.Mesh(geometry, material);
+                cube.castShadow = true;
+                cube.receiveShadow = true;
+                
+                // 确保模型在原点
+                cube.position.set(0, 0, 0);
+                
+                this.scene.add(cube);
+                this.currentModel = cube;
+                
+                console.log('测试模型已加载到原点 (0, 0, 0)');
+                this.resetCamera();
+            }
+            
+            resetCamera() {
+                this.camera.position.set(8, 5, 8);
+                this.camera.lookAt(0, 0, 0);
+                this.controls.target.set(0, 0, 0);
+                this.controls.update();
+                
+                console.log('相机已重置，看向原点');
+            }
+            
+            onWindowResize() {
+                const width = this.container.clientWidth;
+                const height = this.container.clientHeight;
+                
+                this.camera.aspect = width / height;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(width, height);
+            }
+            
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                
+                if (this.controls) {
+                    this.controls.update();
+                }
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+        
+        // 启动测试
+        new TestViewer();
+    </script>
+</body>
+</html>

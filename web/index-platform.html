@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海上油气管道数字孪生监控系统</title>
+    <link rel="stylesheet" href="styles/platform.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="top-navbar">
+        <div class="navbar-left">
+            <div class="system-logo">
+                <i class="fas fa-water"></i>
+                <span>海上油气管道数字孪生监控系统</span>
+            </div>
+        </div>
+        
+        <div class="navbar-center">
+            <div class="status-indicators">
+                <div class="status-item active">
+                    <span class="status-dot"></span>
+                    <span>管道监测</span>
+                </div>
+                <div class="status-item active">
+                    <span class="status-dot"></span>
+                    <span>传感器网络</span>
+                </div>
+                <div class="status-item active">
+                    <span class="status-dot"></span>
+                    <span>地理监测</span>
+                </div>
+                <div class="status-item warning">
+                    <span class="status-dot"></span>
+                    <span>应力分析</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="navbar-right">
+            <div class="system-time">
+                <span id="systemTime">2025/12/04 21:14:01</span>
+            </div>
+            <div class="connection-status">
+                <i class="fas fa-wifi"></i>
+                <span>已连接</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-container">
+        <!-- 左侧监控面板 -->
+        <aside class="left-panel">
+            <!-- 流量监测卡片 -->
+            <div class="monitor-card">
+                <div class="card-header">
+                    <i class="fas fa-tint"></i>
+                    <span>流量</span>
+                </div>
+                <div class="card-content">
+                    <div class="metric-value">
+                        <span class="value" id="flowValue">1196</span>
+                        <span class="unit">L/min</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 传感器监测趋势 -->
+            <div class="monitor-card chart-card">
+                <div class="card-header">
+                    <i class="fas fa-chart-line"></i>
+                    <span>传感器监测趋势</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="sensorTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 地质变形监测 -->
+            <div class="monitor-card chart-card">
+                <div class="card-header">
+                    <i class="fas fa-mountain"></i>
+                    <span>地质变形监测</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="deformationChart"></canvas>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中央3D展示区域 -->
+        <section class="center-area">
+            <div class="model-header">
+                <div class="model-title">
+                    <h2 id="modelTitle">管道基础段模型</h2>
+                    <span class="model-subtitle" id="modelSubtitle">使用默认几何模型</span>
+                </div>
+                <div class="model-controls">
+                    <button class="control-btn" id="homeBtn" title="重置视角">
+                        <i class="fas fa-home"></i>
+                    </button>
+                    <button class="control-btn" id="expandBtn" title="全屏">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button class="control-btn" id="cameraBtn" title="截图">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="control-btn" id="uploadBtn" title="模型导入">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3D视口区域 -->
+            <div class="viewport-container" id="threejsViewport">
+                <div class="loading-indicator" id="loadingIndicator">
+                    <div class="loading-spinner">
+                        <div class="spinner-ring"></div>
+                        <div class="spinner-ring"></div>
+                        <div class="spinner-ring"></div>
+                    </div>
+                    <p class="loading-text">正在加载3D模型...</p>
+                </div>
+
+                <!-- 3D空间数据叠加 -->
+                <div class="spatial-data-overlay" id="spatialOverlay">
+                    <div class="data-point pressure-point" style="left: 25%; top: 45%;" data-value="2.5" data-unit="MPa">
+                        <div class="point-pulse"></div>
+                        <div class="point-label">压力监测</div>
+                    </div>
+                    <div class="data-point temp-point" style="left: 65%; top: 35%;" data-value="23.6" data-unit="°C">
+                        <div class="point-pulse"></div>
+                        <div class="point-label">温度监测</div>
+                    </div>
+                    <div class="data-point stress-point" style="left: 75%; top: 65%;" data-value="185" data-unit="MPa">
+                        <div class="point-pulse"></div>
+                        <div class="point-label">应力监测</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模型切换标签 -->
+            <div class="model-tabs">
+                <div class="tab active" data-model="pipeline_base">
+                    <i class="fas fa-industry"></i>
+                    <span>管道基础段</span>
+                </div>
+                <div class="tab" data-model="smart_sensor">
+                    <i class="fas fa-microchip"></i>
+                    <span>智能传感器</span>
+                </div>
+                <div class="tab" data-model="geo_terrain">
+                    <i class="fas fa-globe"></i>
+                    <span>地理地形</span>
+                </div>
+                <div class="tab" data-model="fea_simulation">
+                    <i class="fas fa-project-diagram"></i>
+                    <span>FEA分析</span>
+                </div>
+                <div class="tab" data-model="cathodic_protection">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>阴极保护</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右侧分析面板 -->
+        <aside class="right-panel">
+            <!-- 应力云图分析 -->
+            <div class="analysis-card">
+                <div class="card-header">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>应力云图分析</span>
+                    <div class="alert-indicator">!</div>
+                </div>
+                <div class="stress-legend">
+                    <div class="legend-item critical">
+                        <div class="legend-color"></div>
+                        <span>危险应力 (>200 MPa)</span>
+                    </div>
+                    <div class="legend-item warning">
+                        <div class="legend-color"></div>
+                        <span>高应力 (150-200 MPa)</span>
+                    </div>
+                    <div class="legend-item normal">
+                        <div class="legend-color"></div>
+                        <span>正常范围 (<150 MPa)</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="stressChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 系统健康状态 -->
+            <div class="health-card">
+                <div class="card-header">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>系统健康状态</span>
+                </div>
+                <div class="health-items">
+                    <div class="health-item good">
+                        <div class="health-indicator"></div>
+                        <div class="health-info">
+                            <span class="health-label">管道完整性</span>
+                            <span class="health-status">良好</span>
+                        </div>
+                    </div>
+                    <div class="health-item warning">
+                        <div class="health-indicator"></div>
+                        <div class="health-info">
+                            <span class="health-label">应力水平</span>
+                            <span class="health-status">注意</span>
+                        </div>
+                    </div>
+                    <div class="health-item good">
+                        <div class="health-indicator"></div>
+                        <div class="health-info">
+                            <span class="health-label">传感器网络</span>
+                            <span class="health-status">正常</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模型上传区域 -->
+            <div class="upload-card">
+                <div class="card-header">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>模型上传</span>
+                </div>
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-content">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <p class="upload-text">拖拽GLB文件或点击选择</p>
+                        <input type="file" id="fileInput" accept=".glb,.gltf" hidden>
+                    </div>
+                    <div class="upload-progress" id="uploadProgress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill"></div>
+                        </div>
+                        <span class="progress-text">上传中...</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- GLB模型管理模态框 -->
+    <div class="modal-overlay" id="modelManagerModal" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-cube"></i>
+                    <span>GLB模型管理</span>
+                </div>
+                <button class="modal-close" id="closeModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="modal-content">
+                <!-- 模型统计 -->
+                <div class="model-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-database"></i>
+                        <div class="stat-info">
+                            <span class="stat-number" id="totalModels">1</span>
+                            <span class="stat-label">总文件数</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-hdd"></i>
+                        <div class="stat-info">
+                            <span class="stat-number" id="totalSize">23.25 MB</span>
+                            <span class="stat-label">占用空间</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-check-circle"></i>
+                        <div class="stat-info">
+                            <span class="stat-number" id="validModels">1</span>
+                            <span class="stat-label">有效模型</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 文件上传区域 -->
+                <div class="file-upload-section">
+                    <div class="upload-header">
+                        <h3>GLB模型管理</h3>
+                        <button class="upload-btn" id="addModelBtn">
+                            <i class="fas fa-plus"></i>
+                            导入模型
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 模型文件列表 -->
+                <div class="model-list">
+                    <div class="list-header">
+                        <div class="header-item">模型名称</div>
+                        <div class="header-item">类型</div>
+                        <div class="header-item">文件大小</div>
+                        <div class="header-item">状态</div>
+                        <div class="header-item">上传时间</div>
+                        <div class="header-item">操作</div>
+                    </div>
+
+                    <div class="model-list-content" id="modelListContent">
+                        <!-- 示例模型项 -->
+                        <div class="model-item">
+                            <div class="item-content">
+                                <div class="model-name">
+                                    <i class="fas fa-cube"></i>
+                                    <span>valve_fixed.glb</span>
+                                </div>
+                                <div class="model-type">
+                                    <span class="type-badge">GLB文件</span>
+                                </div>
+                                <div class="model-size">23.25 MB</div>
+                                <div class="model-status">
+                                    <span class="status-badge success">已上传</span>
+                                </div>
+                                <div class="upload-time">2025/12/3 20:46:59</div>
+                                <div class="model-actions">
+                                    <button class="action-btn load-btn" title="加载模型">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    <button class="action-btn download-btn" title="下载模型">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                    <button class="action-btn delete-btn" title="删除模型">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分页控制 -->
+                <div class="pagination">
+                    <span class="pagination-info">显示: 1 - 1, 共 1 条</span>
+                    <div class="pagination-controls">
+                        <button class="page-btn" disabled>
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span class="current-page">1</span>
+                        <button class="page-btn" disabled>
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <select class="page-size-select">
+                        <option value="10">10 / page</option>
+                        <option value="20">20 / page</option>
+                        <option value="50">50 / page</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本文件 -->
+    <script src="scripts/platform-viewer.js"></script>
+    <script src="scripts/platform-charts-fixed.js"></script>
+    <script src="scripts/platform-controller.js"></script>
+    <script src="scripts/model-manager.js"></script>
+</body>
+</html>

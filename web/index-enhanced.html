@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海上油气管道数字孪生监控系统 - 增强版</title>
+    <link rel="stylesheet" href="styles/enhanced.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chart.js/3.9.1/chart.min.js"></script>
+</head>
+<body>
+    <!-- 顶部状态栏 -->
+    <header class="top-bar">
+        <div class="system-title">
+            <i class="fas fa-water"></i>
+            <span>海上油气管道数字孪生监控系统</span>
+        </div>
+        
+        <div class="status-indicators-top">
+            <div class="status-item">
+                <span class="status-dot online"></span>
+                <span>管道监测</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot online"></span>
+                <span>传感器网络</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot online"></span>
+                <span>地理监测</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot warning"></span>
+                <span>应力分析</span>
+            </div>
+        </div>
+        
+        <div class="system-time">
+            <span id="currentDateTime"></span>
+            <div class="connection-indicator">
+                <i class="fas fa-wifi"></i>
+                <span>已连接</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <div class="main-layout">
+        <!-- 左侧数据面板 -->
+        <div class="left-sidebar">
+            <!-- 实时数据概览 -->
+            <div class="data-overview">
+                <h3><i class="fas fa-tachometer-alt"></i> 实时数据概览</h3>
+                <div class="overview-grid">
+                    <div class="data-item pressure">
+                        <div class="data-icon"><i class="fas fa-gauge"></i></div>
+                        <div class="data-content">
+                            <span class="data-label">管道压力</span>
+                            <span class="data-value" id="livePressure">2.5</span>
+                            <span class="data-unit">MPa</span>
+                        </div>
+                    </div>
+                    <div class="data-item temperature">
+                        <div class="data-icon"><i class="fas fa-thermometer-half"></i></div>
+                        <div class="data-content">
+                            <span class="data-label">温度</span>
+                            <span class="data-value" id="liveTemperature">23.6</span>
+                            <span class="data-unit">°C</span>
+                        </div>
+                    </div>
+                    <div class="data-item flow">
+                        <div class="data-icon"><i class="fas fa-tint"></i></div>
+                        <div class="data-content">
+                            <span class="data-label">流量</span>
+                            <span class="data-value" id="liveFlow">1197</span>
+                            <span class="data-unit">L/min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 传感器监测趋势 -->
+            <div class="chart-panel">
+                <h4><i class="fas fa-chart-line"></i> 传感器监测趋势</h4>
+                <div class="chart-container">
+                    <canvas id="sensorTrend" width="300" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- 地质变形监测 -->
+            <div class="chart-panel">
+                <h4><i class="fas fa-mountain"></i> 地质变形监测</h4>
+                <div class="chart-container">
+                    <canvas id="deformationMonitor" width="300" height="180"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中央3D展示区域 -->
+        <div class="center-area">
+            <!-- 模型控制栏 -->
+            <div class="model-controls-bar">
+                <div class="model-info-section">
+                    <h2 id="activeModelName">管道基础段模型</h2>
+                    <span class="model-status" id="modelStatus">使用默认模型</span>
+                </div>
+                
+                <div class="control-buttons">
+                    <button class="ctrl-btn" id="resetViewBtn" title="重置视角">
+                        <i class="fas fa-home"></i>
+                    </button>
+                    <button class="ctrl-btn" id="fullscreenBtn" title="全屏">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button class="ctrl-btn" id="screenshotBtn" title="截图">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="ctrl-btn" id="uploadBtn" title="上传模型">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3D视口 -->
+            <div class="model-viewport" id="threejsViewport">
+                <div class="loading-screen" id="loadingScreen">
+                    <div class="loading-animation">
+                        <div class="loading-ring"></div>
+                        <div class="loading-ring"></div>
+                        <div class="loading-ring"></div>
+                    </div>
+                    <p class="loading-text">正在加载3D模型...</p>
+                </div>
+
+                <!-- 空间数据叠加层 -->
+                <div class="spatial-overlay" id="spatialOverlay">
+                    <div class="spatial-point" data-type="pressure" style="left: 30%; top: 40%;">
+                        <div class="point-indicator pressure-point"></div>
+                        <div class="point-tooltip">压力传感器<br>2.5 MPa</div>
+                    </div>
+                    <div class="spatial-point" data-type="temperature" style="left: 60%; top: 30%;">
+                        <div class="point-indicator temp-point"></div>
+                        <div class="point-tooltip">温度传感器<br>23.6°C</div>
+                    </div>
+                    <div class="spatial-point" data-type="stress" style="left: 70%; top: 60%;">
+                        <div class="point-indicator stress-point"></div>
+                        <div class="point-tooltip">应力监测点<br>185 MPa</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模型选择器 -->
+            <div class="model-selector-bar">
+                <div class="model-tabs">
+                    <div class="model-tab active" data-model="pipeline_base">
+                        <i class="fas fa-pipe"></i>
+                        <span>管道基础段</span>
+                    </div>
+                    <div class="model-tab" data-model="smart_sensor">
+                        <i class="fas fa-microchip"></i>
+                        <span>智能传感器</span>
+                    </div>
+                    <div class="model-tab" data-model="geo_terrain">
+                        <i class="fas fa-mountain"></i>
+                        <span>地理地形</span>
+                    </div>
+                    <div class="model-tab" data-model="fea_simulation">
+                        <i class="fas fa-chart-area"></i>
+                        <span>FEA分析</span>
+                    </div>
+                    <div class="model-tab" data-model="cathodic_protection">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>阴极保护</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧分析面板 -->
+        <div class="right-sidebar">
+            <!-- 应力云图分析 -->
+            <div class="analysis-panel stress-analysis">
+                <div class="panel-header">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>应力云图分析</span>
+                    <div class="alert-badge" id="stressAlert">!</div>
+                </div>
+                <div class="stress-chart-container">
+                    <canvas id="stressAnalysisChart" width="280" height="160"></canvas>
+                </div>
+                <div class="stress-legend-container">
+                    <div class="legend-item">
+                        <div class="legend-color critical"></div>
+                        <span>临界应力 (>200 MPa)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color warning"></div>
+                        <span>高应力 (150-200 MPa)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color normal"></div>
+                        <span>正常范围 (<150 MPa)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统健康状态 -->
+            <div class="health-panel">
+                <h4><i class="fas fa-heartbeat"></i> 系统健康状态</h4>
+                <div class="health-indicators">
+                    <div class="health-item">
+                        <div class="health-icon good">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="health-info">
+                            <span class="health-label">管道完整性</span>
+                            <span class="health-value">良好</span>
+                        </div>
+                    </div>
+                    <div class="health-item">
+                        <div class="health-icon warning">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="health-info">
+                            <span class="health-label">应力水平</span>
+                            <span class="health-value">注意</span>
+                        </div>
+                    </div>
+                    <div class="health-item">
+                        <div class="health-icon good">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="health-info">
+                            <span class="health-label">传感器网络</span>
+                            <span class="health-value">正常</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文件上传区域 -->
+            <div class="upload-panel">
+                <h4><i class="fas fa-cloud-upload-alt"></i> 模型上传</h4>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <p class="upload-title">拖拽GLB文件到此处</p>
+                        <p class="upload-subtitle">或点击选择文件</p>
+                        <input type="file" id="modelFileInput" accept=".glb,.gltf" hidden>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据统计 -->
+            <div class="stats-panel">
+                <h4><i class="fas fa-chart-bar"></i> 数据统计</h4>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-number" id="statPolygons">0</span>
+                        <span class="stat-label">多边形数</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="statVertices">0</span>
+                        <span class="stat-label">顶点数</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="statSensors">12</span>
+                        <span class="stat-label">活跃传感器</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="statAlerts">1</span>
+                        <span class="stat-label">待处理警报</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本文件 -->
+    <script src="scripts/three-setup.js"></script>
+    <script src="scripts/charts.js"></script>
+    <script src="scripts/data-simulation.js"></script>
+    <script src="scripts/enhanced-controller.js"></script>
+</body>
+</html>

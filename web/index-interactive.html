@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海上油气管道数字孪生监控系统 - 交互版</title>
+    <link rel="stylesheet" href="styles/interactive.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">🌊 海上油气管道数字孪生监控系统</div>
+        <div class="status-bar"><span class="status-dot"></span><span>系统运行中</span></div>
+        <div class="time-display" id="timeDisplay">2025/12/05 18:00:00</div>
+    </nav>
+
+    <div class="main-container">
+        <aside class="side-panel">
+            <div class="panel-card">
+                <div class="panel-header">📊 实时流量</div>
+                <div class="metric-large" id="flowValue">1196<span class="metric-unit"> L/min</span></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header">📈 传感器监测趋势</div>
+                <div class="chart-container"><canvas id="sensorChart"></canvas></div>
+                <div class="data-row"><span class="data-label">温度</span><span class="data-value" id="tempValue">23.6°C</span></div>
+                <div class="data-row"><span class="data-label">压力</span><span class="data-value" id="pressValue">2.5 MPa</span></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header">🏔️ 地质变形监测</div>
+                <div class="chart-container"><canvas id="deformChart"></canvas></div>
+                <div class="data-row"><span class="data-label">水平位移</span><span class="data-value good" id="hDispValue">0.12 mm</span></div>
+                <div class="data-row"><span class="data-label">垂直位移</span><span class="data-value warning" id="vDispValue">0.45 mm</span></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header">⚡ 管道参数</div>
+                <div class="data-row"><span class="data-label">管道直径</span><span class="data-value">DN200</span></div>
+                <div class="data-row"><span class="data-label">壁厚</span><span class="data-value">12.5 mm</span></div>
+                <div class="data-row"><span class="data-label">材质</span><span class="data-value">X65钢</span></div>
+            </div>
+        </aside>
+
+        <main class="center-area">
+            <div class="viewport-header">
+                <div class="model-info">
+                    <h2 id="modelName">管道基础段模型</h2>
+                    <span id="modelStatus">点击模型部件查看详情</span>
+                </div>
+                <div class="control-btns">
+                    <button class="ctrl-btn" id="resetBtn" title="重置视角">🏠</button>
+                    <button class="ctrl-btn" id="rotateBtn" title="自动旋转">🔄</button>
+                    <button class="ctrl-btn" id="screenshotBtn" title="截图">📷</button>
+                    <button class="ctrl-btn" id="fullscreenBtn" title="全屏">⛶</button>
+                </div>
+            </div>
+            <div id="viewport">
+                <div class="hint-text">🖱️ 左键旋转 | 右键平移 | 滚轮缩放 | 点击部件查看详情</div>
+                <div class="info-popup" id="infoPopup">
+                    <div class="info-popup-header"><span id="popupIcon">🔧</span><span id="popupTitle">部件名称</span></div>
+                    <div class="info-popup-content" id="popupContent"></div>
+                </div>
+            </div>
+            <div class="model-tabs">
+                <button class="tab-btn active" data-model="pipeline">管道基础段</button>
+                <button class="tab-btn" data-model="sensor">智能传感器</button>
+                <button class="tab-btn" data-model="terrain">地理地形</button>
+                <button class="tab-btn" data-model="stress">FEA分析</button>
+                <button class="tab-btn" data-model="protection">阴极保护</button>
+            </div>
+        </main>
+
+        <aside class="side-panel">
+            <div class="panel-card">
+                <div class="panel-header">💓 设备状态</div>
+                <div class="data-row"><span class="data-label">设备完整性</span><span class="data-value good">良好</span></div>
+                <div class="data-row"><span class="data-label">应力水平</span><span class="data-value warning">注意</span></div>
+                <div class="data-row"><span class="data-label">传感器网络</span><span class="data-value good">正常</span></div>
+                <div class="data-row"><span class="data-label">数据连接</span><span class="data-value good">稳定</span></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header">📊 统计数据</div>
+                <div class="data-row"><span class="data-label">传感器数量</span><span class="data-value">12</span></div>
+                <div class="data-row"><span class="data-label">监测点数</span><span class="data-value">48</span></div>
+                <div class="data-row"><span class="data-label">告警数量</span><span class="data-value warning">2</span></div>
+                <div class="data-row"><span class="data-label">运行时长</span><span class="data-value">2847 小时</span></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header">☁️ 模型上传</div>
+                <div class="upload-zone" id="uploadZone">
+                    <div style="font-size:2rem;color:#00ffc8;">📁</div>
+                    <div style="color:#888;font-size:0.8rem;">拖拽GLB文件或点击选择</div>
+                </div>
+                <input type="file" id="fileInput" accept=".glb,.gltf" style="display:none;">
+            </div>
+            <div class="panel-card">
+                <div class="panel-header">📋 操作日志</div>
+                <div id="logContainer"></div>
+            </div>
+        </aside>
+    </div>
+
+    <script src="https://unpkg.com/three@0.132.2/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="scripts/interactive-charts.js"></script>
+    <script src="scripts/interactive-viewer.js"></script>
+</body>
+</html>

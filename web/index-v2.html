@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海上油气管道数字孪生监控系统 V2</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0f1a 0%, #1a2332 50%, #0d1520 100%);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        /* 顶部导航 */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 2rem;
+            background: rgba(10, 15, 25, 0.9);
+            border-bottom: 1px solid rgba(0, 255, 200, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #00ffc8;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .logo i {
+            font-size: 1.5rem;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .status-bar {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 15px;
+            background: rgba(0, 255, 200, 0.1);
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .time-display {
+            color: #00ffc8;
+            font-family: 'Courier New', monospace;
+        }
+        
+        /* 主容器 */
+        .main-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 300px;
+            height: calc(100vh - 60px);
+            gap: 15px;
+            padding: 15px;
+        }
+        
+        /* 左侧面板 */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .panel-card {
+            background: rgba(15, 25, 40, 0.8);
+            border: 1px solid rgba(0, 255, 200, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #00ffc8;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 200, 0.2);
+        }
+        
+        .metric-large {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #00ffc8;
+            text-shadow: 0 0 20px rgba(0, 255, 200, 0.5);
+        }
+        
+        .metric-unit {
+            font-size: 1rem;
+            color: #888;
+            margin-left: 5px;
+        }
+        
+        .chart-placeholder {
+            height: 150px;
+            background: rgba(0, 255, 200, 0.05);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-wave {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(0, 255, 200, 0.1) 50%, 
+                transparent 100%);
+            animation: wave 3s linear infinite;
+        }
+        
+        @keyframes wave {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* 中央3D区域 */
+        .center-area {
+            display: flex;
+            flex-direction: column;
+            background: rgba(15, 25, 40, 0.6);
+            border: 1px solid rgba(0, 255, 200, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .viewport-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(0, 255, 200, 0.1);
+            border-bottom: 1px solid rgba(0, 255, 200, 0.2);
+        }
+        
+        .model-title h2 {
+            color: #00ffc8;
+            font-size: 1.1rem;
+        }
+        
+        .model-title span {
+            color: #888;
+            font-size: 0.85rem;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .ctrl-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid rgba(0, 255, 200, 0.3);
+            background: rgba(0, 255, 200, 0.1);
+            color: #00ffc8;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .ctrl-btn:hover {
+            background: rgba(0, 255, 200, 0.3);
+            transform: scale(1.1);
+        }
+        
+        #viewport {
+            flex: 1;
+            position: relative;
+            cursor: grab;
+        }
+        
+        #viewport:active {
+            cursor: grabbing;
+        }
+        
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 15, 25, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .loading-ring {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(0, 255, 200, 0.2);
+            border-top-color: #00ffc8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 15px;
+            color: #00ffc8;
+        }
+        
+        /* 模型切换标签 */
+        .model-tabs {
+            display: flex;
+            gap: 10px;
+            padding: 12px 20px;
+            background: rgba(10, 15, 25, 0.8);
+            border-top: 1px solid rgba(0, 255, 200, 0.2);
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: rgba(0, 255, 200, 0.1);
+            border: 1px solid rgba(0, 255, 200, 0.2);
+            color: #aaa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .tab-btn:hover {
+            background: rgba(0, 255, 200, 0.2);
+            color: #fff;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 255, 200, 0.3), rgba(0, 200, 255, 0.2));
+            border-color: #00ffc8;
+            color: #00ffc8;
+        }
+        
+        /* 右侧面板 */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .stress-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        
+        .upload-zone {
+            height: 120px;
+            border: 2px dashed rgba(0, 255, 200, 0.3);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-zone:hover {
+            border-color: #00ffc8;
+            background: rgba(0, 255, 200, 0.1);
+        }
+        
+        .upload-zone i {
+            font-size: 2rem;
+            color: #00ffc8;
+            margin-bottom: 10px;
+        }
+        
+        .upload-zone span {
+            color: #888;
+            font-size: 0.85rem;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        /* 交互提示 */
+        .interaction-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: #00ffc8;
+            font-size: 0.85rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        .interaction-hint.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fas fa-water"></i>
+            <span>海上油气管道数字孪生监控系统</span>
+        </div>
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>管道监测</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>传感器网络</span>
+            </div>
+            <div class="status-item">
+                <span class="status-dot" style="background: #ffaa00;"></span>
+                <span>应力分析</span>
+            </div>
+        </div>
+        <div class="time-display" id="timeDisplay">2025/12/05 17:30:00</div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 左侧面板 -->
+        <aside class="left-panel">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <i class="fas fa-tint"></i>
+                    <span>实时流量</span>
+                </div>
+                <div class="metric-large" id="flowValue">1196<span class="metric-unit">L/min</span></div>
+            </div>
+            
+            <div class="panel-card" style="flex: 1;">
+                <div class="panel-header">
+                    <i class="fas fa-chart-line"></i>
+                    <span>传感器监测趋势</span>
+                </div>
+                <div class="chart-placeholder">
+                    <div class="chart-wave"></div>
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="panel-card" style="flex: 1;">
+                <div class="panel-header">
+                    <i class="fas fa-mountain"></i>
+                    <span>地质变形监测</span>
+                </div>
+                <div class="chart-placeholder">
+                    <div class="chart-wave" style="animation-delay: -1s;"></div>
+                    <canvas id="deformChart"></canvas>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中央3D区域 -->
+        <main class="center-area">
+            <div class="viewport-header">
+                <div class="model-title">
+                    <h2 id="modelName">管道基础段模型</h2>
+                    <span id="modelStatus">科技感3D模型</span>
+                </div>
+                <div class="control-buttons">
+                    <button class="ctrl-btn" id="resetBtn" title="重置视角"><i class="fas fa-home"></i></button>
+                    <button class="ctrl-btn" id="fullscreenBtn" title="全屏"><i class="fas fa-expand"></i></button>
+                    <button class="ctrl-btn" id="screenshotBtn" title="截图"><i class="fas fa-camera"></i></button>
+                    <button class="ctrl-btn" id="rotateBtn" title="自动旋转"><i class="fas fa-sync"></i></button>
+                </div>
+            </div>
+            
+            <div id="viewport">
+                <div class="loading-overlay" id="loadingOverlay">
+                    <div class="loading-ring"></div>
+                    <div class="loading-text">正在加载3D模型...</div>
+                </div>
+                <div class="interaction-hint" id="hint">🖱️ 左键旋转 | 右键平移 | 滚轮缩放</div>
+            </div>
+            
+            <div class="model-tabs">
+                <button class="tab-btn active" data-model="pipeline">
+                    <i class="fas fa-grip-lines"></i>
+                    <span>管道基础段</span>
+                </button>
+                <button class="tab-btn" data-model="sensor">
+                    <i class="fas fa-microchip"></i>
+                    <span>智能传感器</span>
+                </button>
+                <button class="tab-btn" data-model="terrain">
+                    <i class="fas fa-globe"></i>
+                    <span>地理地形</span>
+                </button>
+                <button class="tab-btn" data-model="stress">
+                    <i class="fas fa-project-diagram"></i>
+                    <span>FEA分析</span>
+                </button>
+                <button class="tab-btn" data-model="protection">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>阴极保护</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- 右侧面板 -->
+        <aside class="right-panel">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <i class="fas fa-fire"></i>
+                    <span>应力云图分析</span>
+                </div>
+                <div class="stress-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff3366;"></div>
+                        <span>危险应力 (&gt;200 MPa)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffaa00;"></div>
+                        <span>高应力 (150-200 MPa)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00ff88;"></div>
+                        <span>正常范围 (&lt;150 MPa)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-card">
+                <div class="panel-header">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>系统健康状态</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: #888;">设备完整性</span>
+                        <span style="color: #00ff88;">良好</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: #888;">应力水平</span>
+                        <span style="color: #ffaa00;">注意</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: #888;">传感器网络</span>
+                        <span style="color: #00ff88;">正常</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-card" style="flex: 1;">
+                <div class="panel-header">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>模型上传</span>
+                </div>
+                <div class="upload-zone" id="uploadZone">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>拖拽GLB文件或点击选择</span>
+                </div>
+                <input type="file" id="fileInput" accept=".glb,.gltf">
+            </div>
+        </aside>
+    </div>
+
+    <!-- Three.js 库 (使用国内可访问的CDN) -->
+    <script src="https://unpkg.com/three@0.132.2/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        // ============================================
+        // 科技感3D查看器
+        // ============================================
+        class TechViewer {
+            constructor() {
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.controls = null;
+                this.currentModel = null;
+                this.container = document.getElementById('viewport');
+                this.autoRotate = false;
+                this.particles = null;
+                this.glowLights = [];
+                
+                this.init();
+            }
+            
+            init() {
+                console.log('🚀 TechViewer 初始化中...');
+                
+                // 检查Three.js是否加载
+                if (typeof THREE === 'undefined') {
+                    console.error('❌ Three.js 未加载!');
+                    this.showError('Three.js 库加载失败，请检查网络连接');
+                    return;
+                }
+                
+                this.setupScene();
+                this.setupRenderer();
+                this.setupCamera();
+                this.setupControls();
+                this.setupLights();
+                this.createParticleSystem();
+                this.setupEventListeners();
+                
+                // 开始动画
+                this.animate();
+                
+                // 加载默认模型
+                this.loadModel('pipeline');
+                
+                // 显示交互提示
+                setTimeout(() => {
+                    document.getElementById('hint').classList.add('show');
+                    setTimeout(() => {
+                        document.getElementById('hint').classList.remove('show');
+                    }, 5000);
+                }, 1000);
+                
+                console.log('✅ TechViewer 初始化完成!');
+            }
+            
+            setupScene() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x0a0f1a);
+                this.scene.fog = new THREE.FogExp2(0x0a0f1a, 0.02);
+            }
+            
+            setupRenderer() {
+                this.renderer = new THREE.WebGLRenderer({ 
+                    antialias: true,
+                    alpha: true
+                });
+                this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.2;
+                
+                this.container.appendChild(this.renderer.domElement);
+            }
+            
+            setupCamera() {
+                const aspect = this.container.clientWidth / this.container.clientHeight;
+                this.camera = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
+                this.camera.position.set(10, 8, 10);
+                this.camera.lookAt(0, 0, 0);
+            }
+            
+            setupControls() {
+                if (typeof THREE.OrbitControls === 'undefined') {
+                    console.error('❌ OrbitControls 未加载!');
+                    return;
+                }
+                
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.08;
+                this.controls.enableZoom = true;
+                this.controls.zoomSpeed = 1.5;
+                this.controls.enableRotate = true;
+                this.controls.rotateSpeed = 1.0;
+                this.controls.enablePan = true;
+                this.controls.panSpeed = 1.0;
+                this.controls.minDistance = 3;
+                this.controls.maxDistance = 50;
+                this.controls.target.set(0, 0, 0);
+                
+                console.log('✅ OrbitControls 初始化成功 - 支持鼠标交互');
+            }
+            
+            setupLights() {
+                // 环境光
+                const ambientLight = new THREE.AmbientLight(0x404060, 0.4);
+                this.scene.add(ambientLight);
+                
+                // 主光源
+                const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
+                mainLight.position.set(10, 15, 10);
+                mainLight.castShadow = true;
+                mainLight.shadow.mapSize.width = 2048;
+                mainLight.shadow.mapSize.height = 2048;
+                this.scene.add(mainLight);
+                
+                // 科技感蓝色光
+                const blueLight = new THREE.PointLight(0x00ffc8, 2, 20);
+                blueLight.position.set(-5, 5, 5);
+                this.scene.add(blueLight);
+                this.glowLights.push(blueLight);
+                
+                // 紫色点光
+                const purpleLight = new THREE.PointLight(0x8844ff, 1.5, 15);
+                purpleLight.position.set(5, -3, -5);
+                this.scene.add(purpleLight);
+                this.glowLights.push(purpleLight);
+                
+                // 底部光
+                const bottomLight = new THREE.PointLight(0x00aaff, 1, 10);
+                bottomLight.position.set(0, -5, 0);
+                this.scene.add(bottomLight);
+            }
+            
+            createParticleSystem() {
+                const particleCount = 500;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+                const colors = new Float32Array(particleCount * 3);
+                
+                for (let i = 0; i < particleCount; i++) {
+                    positions[i * 3] = (Math.random() - 0.5) * 40;
+                    positions[i * 3 + 1] = (Math.random() - 0.5) * 40;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 40;
+                    
+                    // 随机颜色 (青色/紫色/蓝色)
+                    const colorChoice = Math.random();
+                    if (colorChoice < 0.33) {
+                        colors[i * 3] = 0; colors[i * 3 + 1] = 1; colors[i * 3 + 2] = 0.8; // 青色
+                    } else if (colorChoice < 0.66) {
+                        colors[i * 3] = 0.5; colors[i * 3 + 1] = 0.2; colors[i * 3 + 2] = 1; // 紫色
+                    } else {
+                        colors[i * 3] = 0; colors[i * 3 + 1] = 0.7; colors[i * 3 + 2] = 1; // 蓝色
+                    }
+                }
+                
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                
+                const material = new THREE.PointsMaterial({
+                    size: 0.05,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.6,
+                    blending: THREE.AdditiveBlending
+                });
+                
+                this.particles = new THREE.Points(geometry, material);
+                this.scene.add(this.particles);
+            }
+            
+            setupEventListeners() {
+                // 窗口大小变化
+                window.addEventListener('resize', () => this.onResize());
+                
+                // 模型切换
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                        e.currentTarget.classList.add('active');
+                        this.loadModel(e.currentTarget.dataset.model);
+                    });
+                });
+                
+                // 控制按钮
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetCamera());
+                document.getElementById('fullscreenBtn').addEventListener('click', () => this.toggleFullscreen());
+                document.getElementById('screenshotBtn').addEventListener('click', () => this.takeScreenshot());
+                document.getElementById('rotateBtn').addEventListener('click', () => this.toggleAutoRotate());
+                
+                // 文件上传
+                const uploadZone = document.getElementById('uploadZone');
+                const fileInput = document.getElementById('fileInput');
+                
+                uploadZone.addEventListener('click', () => fileInput.click());
+                uploadZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadZone.style.borderColor = '#00ffc8';
+                    uploadZone.style.background = 'rgba(0, 255, 200, 0.2)';
+                });
+                uploadZone.addEventListener('dragleave', () => {
+                    uploadZone.style.borderColor = '';
+                    uploadZone.style.background = '';
+                });
+                uploadZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadZone.style.borderColor = '';
+                    uploadZone.style.background = '';
+                    const file = e.dataTransfer.files[0];
+                    if (file) this.loadGLBFile(file);
+                });
+                
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) this.loadGLBFile(file);
+                });
+            }
+            
+            loadModel(type) {
+                this.showLoading(true);
+                
+                // 移除当前模型
+                if (this.currentModel) {
+                    this.scene.remove(this.currentModel);
+                }
+                
+                // 创建对应的科技感模型
+                let model;
+                switch(type) {
+                    case 'pipeline':
+                        model = this.createTechPipeline();
+                        document.getElementById('modelName').textContent = '管道基础段模型';
+                        break;
+                    case 'sensor':
+                        model = this.createTechSensor();
+                        document.getElementById('modelName').textContent = '智能传感器模型';
+                        break;
+                    case 'terrain':
+                        model = this.createTechTerrain();
+                        document.getElementById('modelName').textContent = '地理地形模型';
+                        break;
+                    case 'stress':
+                        model = this.createTechStress();
+                        document.getElementById('modelName').textContent = 'FEA应力分析模型';
+                        break;
+                    case 'protection':
+                        model = this.createTechProtection();
+                        document.getElementById('modelName').textContent = '阴极保护模型';
+                        break;
+                    default:
+                        model = this.createTechPipeline();
+                }
+                
+                this.scene.add(model);
+                this.currentModel = model;
+                
+                // 居中并调整相机
+                this.centerModel(model);
+                this.fitCamera(model);
+                
+                document.getElementById('modelStatus').textContent = '科技感3D模型';
+                
+                setTimeout(() => this.showLoading(false), 500);
+            }
+            
+            // 科技感管道模型
+            createTechPipeline() {
+                const group = new THREE.Group();
+                
+                // 主管道 - 发光材质
+                const pipeGeo = new THREE.CylinderGeometry(0.4, 0.4, 8, 32);
+                const pipeMat = new THREE.MeshStandardMaterial({
+                    color: 0x2c5aa0,
+                    metalness: 0.9,
+                    roughness: 0.1,
+                    emissive: 0x001133,
+                    emissiveIntensity: 0.3
+                });
+                const pipe = new THREE.Mesh(pipeGeo, pipeMat);
+                pipe.rotation.z = Math.PI / 2;
+                pipe.castShadow = true;
+                group.add(pipe);
+                
+                // 发光环
+                for (let i = -3; i <= 3; i += 1.5) {
+                    const ringGeo = new THREE.TorusGeometry(0.5, 0.05, 16, 32);
+                    const ringMat = new THREE.MeshStandardMaterial({
+                        color: 0x00ffc8,
+                        emissive: 0x00ffc8,
+                        emissiveIntensity: 0.8,
+                        transparent: true,
+                        opacity: 0.9
+                    });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.position.x = i;
+                    ring.rotation.y = Math.PI / 2;
+                    group.add(ring);
+                }
+                
+                // 法兰
+                const flangeGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.15, 32);
+                const flangeMat = new THREE.MeshStandardMaterial({
+                    color: 0x4a4a4a,
+                    metalness: 0.95,
+                    roughness: 0.05
+                });
+                
+                [-3.9, 3.9].forEach(x => {
+                    const flange = new THREE.Mesh(flangeGeo, flangeMat);
+                    flange.position.x = x;
+                    flange.rotation.z = Math.PI / 2;
+                    group.add(flange);
+                    
+                    // 螺栓
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (i / 8) * Math.PI * 2;
+                        const boltGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.2, 8);
+                        const bolt = new THREE.Mesh(boltGeo, flangeMat);
+                        bolt.position.set(x, Math.cos(angle) * 0.55, Math.sin(angle) * 0.55);
+                        bolt.rotation.z = Math.PI / 2;
+                        group.add(bolt);
+                    }
+                });
+                
+                // 支架
+                const supportMat = new THREE.MeshStandardMaterial({
+                    color: 0x333333,
+                    metalness: 0.7,
+                    roughness: 0.3
+                });
+                
+                [-2, 2].forEach(x => {
+                    const support = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2, 0.15), supportMat);
+                    support.position.set(x, -1.2, 0);
+                    group.add(support);
+                    
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.8), supportMat);
+                    base.position.set(x, -2.25, 0);
+                    group.add(base);
+                });
+                
+                // 数据流粒子效果 (管道内部)
+                const flowParticles = this.createFlowParticles();
+                group.add(flowParticles);
+                
+                return group;
+            }
+            
+            createFlowParticles() {
+                const count = 100;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(count * 3);
+                
+                for (let i = 0; i < count; i++) {
+                    positions[i * 3] = (Math.random() - 0.5) * 7;
+                    positions[i * 3 + 1] = (Math.random() - 0.5) * 0.3;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
+                }
+                
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                
+                const material = new THREE.PointsMaterial({
+                    color: 0x00ffc8,
+                    size: 0.08,
+                    transparent: true,
+                    opacity: 0.8,
+                    blending: THREE.AdditiveBlending
+                });
+                
+                return new THREE.Points(geometry, material);
+            }
+            
+            // 科技感传感器
+            createTechSensor() {
+                const group = new THREE.Group();
+                
+                // 主体
+                const bodyGeo = new THREE.BoxGeometry(1, 1.5, 1);
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    color: 0x1a1a2e,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                group.add(body);
+                
+                // 发光屏幕
+                const screenGeo = new THREE.PlaneGeometry(0.8, 0.6);
+                const screenMat = new THREE.MeshStandardMaterial({
+                    color: 0x00ffc8,
+                    emissive: 0x00ffc8,
+                    emissiveIntensity: 1,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const screen = new THREE.Mesh(screenGeo, screenMat);
+                screen.position.set(0, 0.2, 0.51);
+                group.add(screen);
+                
+                // 天线
+                const antennaGeo = new THREE.CylinderGeometry(0.02, 0.02, 1, 8);
+                const antennaMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+                const antenna = new THREE.Mesh(antennaGeo, antennaMat);
+                antenna.position.set(0.3, 1.2, 0);
+                group.add(antenna);
+                
+                // 信号环
+                for (let i = 0; i < 3; i++) {
+                    const signalGeo = new THREE.TorusGeometry(0.2 + i * 0.15, 0.02, 8, 32);
+                    const signalMat = new THREE.MeshStandardMaterial({
+                        color: 0x00ffc8,
+                        emissive: 0x00ffc8,
+                        emissiveIntensity: 0.5 - i * 0.1,
+                        transparent: true,
+                        opacity: 0.6 - i * 0.15
+                    });
+                    const signal = new THREE.Mesh(signalGeo, signalMat);
+                    signal.position.set(0.3, 1.7 + i * 0.1, 0);
+                    signal.rotation.x = Math.PI / 2;
+                    group.add(signal);
+                }
+                
+                // LED指示灯
+                const ledColors = [0x00ff00, 0x00ff00, 0xffaa00, 0xff0000];
+                ledColors.forEach((color, i) => {
+                    const ledGeo = new THREE.SphereGeometry(0.05, 16, 16);
+                    const ledMat = new THREE.MeshStandardMaterial({
+                        color: color,
+                        emissive: color,
+                        emissiveIntensity: 1
+                    });
+                    const led = new THREE.Mesh(ledGeo, ledMat);
+                    led.position.set(-0.3 + i * 0.15, -0.5, 0.51);
+                    group.add(led);
+                });
+                
+                return group;
+            }
+            
+            // 科技感地形
+            createTechTerrain() {
+                const group = new THREE.Group();
+                
+                // 网格地形
+                const terrainGeo = new THREE.PlaneGeometry(10, 10, 50, 50);
+                const positions = terrainGeo.attributes.position.array;
+                
+                for (let i = 0; i < positions.length; i += 3) {
+                    const x = positions[i];
+                    const y = positions[i + 1];
+                    positions[i + 2] = Math.sin(x * 0.5) * Math.cos(y * 0.5) * 1.5 + 
+                                       Math.random() * 0.2;
+                }
+                terrainGeo.computeVertexNormals();
+                
+                const terrainMat = new THREE.MeshStandardMaterial({
+                    color: 0x1a3a2a,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                
+                const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+                terrain.rotation.x = -Math.PI / 2;
+                terrain.position.y = -2;
+                group.add(terrain);
+                
+                // 实体地形
+                const solidMat = new THREE.MeshStandardMaterial({
+                    color: 0x1a3a2a,
+                    metalness: 0.3,
+                    roughness: 0.8,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const solidTerrain = new THREE.Mesh(terrainGeo.clone(), solidMat);
+                solidTerrain.rotation.x = -Math.PI / 2;
+                solidTerrain.position.y = -2.05;
+                group.add(solidTerrain);
+                
+                // 数据点
+                const dataPoints = [
+                    { pos: [0, 0, 0], color: 0x00ff88 },
+                    { pos: [2, 0.5, 2], color: 0xffaa00 },
+                    { pos: [-2, -0.3, 1], color: 0x00ff88 },
+                    { pos: [1, 0.2, -2], color: 0xff3366 },
+                    { pos: [-1.5, -0.1, -1.5], color: 0x00ff88 }
+                ];
+                
+                dataPoints.forEach(dp => {
+                    const sphereGeo = new THREE.SphereGeometry(0.15, 16, 16);
+                    const sphereMat = new THREE.MeshStandardMaterial({
+                        color: dp.color,
+                        emissive: dp.color,
+                        emissiveIntensity: 0.8
+                    });
+                    const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+                    sphere.position.set(dp.pos[0], dp.pos[1], dp.pos[2]);
+                    group.add(sphere);
+                    
+                    // 柱状连接线
+                    const lineGeo = new THREE.CylinderGeometry(0.02, 0.02, 2, 8);
+                    const lineMat = new THREE.MeshStandardMaterial({
+                        color: dp.color,
+                        emissive: dp.color,
+                        emissiveIntensity: 0.3,
+                        transparent: true,
+                        opacity: 0.5
+                    });
+                    const line = new THREE.Mesh(lineGeo, lineMat);
+                    line.position.set(dp.pos[0], dp.pos[1] - 1, dp.pos[2]);
+                    group.add(line);
+                });
+                
+                return group;
+            }
+            
+            // FEA应力分析
+            createTechStress() {
+                const group = new THREE.Group();
+                
+                // 管道主体带应力颜色
+                const pipeGeo = new THREE.CylinderGeometry(0.35, 0.35, 6, 32, 20);
+                
+                // 根据位置设置应力颜色
+                const colors = [];
+                const posAttr = pipeGeo.attributes.position;
+                for (let i = 0; i < posAttr.count; i++) {
+                    const x = posAttr.getX(i);
+                    const stress = Math.abs(Math.sin(x * 2)) * 0.5 + Math.random() * 0.3;
+                    
+                    if (stress > 0.7) {
+                        colors.push(1, 0.2, 0.4); // 红色
+                    } else if (stress > 0.4) {
+                        colors.push(1, 0.7, 0); // 橙色
+                    } else {
+                        colors.push(0, 1, 0.5); // 绿色
+                    }
+                }
+                pipeGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+                
+                const pipeMat = new THREE.MeshStandardMaterial({
+                    vertexColors: true,
+                    metalness: 0.7,
+                    roughness: 0.3
+                });
+                
+                const pipe = new THREE.Mesh(pipeGeo, pipeMat);
+                pipe.rotation.z = Math.PI / 2;
+                group.add(pipe);
+                
+                // 应力箭头
+                const arrowPositions = [-2, -1, 0, 1, 2];
+                arrowPositions.forEach((x, i) => {
+                    const arrowGeo = new THREE.ConeGeometry(0.1, 0.3, 8);
+                    const stress = Math.abs(Math.sin(x * 2));
+                    let color = stress > 0.5 ? 0xff3366 : (stress > 0.3 ? 0xffaa00 : 0x00ff88);
+                    
+                    const arrowMat = new THREE.MeshStandardMaterial({
+                        color: color,
+                        emissive: color,
+                        emissiveIntensity: 0.5
+                    });
+                    
+                    const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+                    arrow.position.set(x, 0.6, 0);
+                    group.add(arrow);
+                    
+                    // 应力线
+                    const lineGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.5, 8);
+                    const line = new THREE.Mesh(lineGeo, arrowMat);
+                    line.position.set(x, 1, 0);
+                    group.add(line);
+                });
+                
+                // 网格覆盖
+                const wireGeo = new THREE.CylinderGeometry(0.36, 0.36, 6, 16, 10);
+                const wireMat = new THREE.MeshBasicMaterial({
+                    color: 0x00ffc8,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                const wire = new THREE.Mesh(wireGeo, wireMat);
+                wire.rotation.z = Math.PI / 2;
+                group.add(wire);
+                
+                return group;
+            }
+            
+            // 阴极保护
+            createTechProtection() {
+                const group = new THREE.Group();
+                
+                // 主管道
+                const pipeGeo = new THREE.CylinderGeometry(0.3, 0.3, 6, 32);
+                const pipeMat = new THREE.MeshStandardMaterial({
+                    color: 0x555555,
+                    metalness: 0.8,
+                    roughness: 0.3
+                });
+                const pipe = new THREE.Mesh(pipeGeo, pipeMat);
+                pipe.rotation.z = Math.PI / 2;
+                group.add(pipe);
+                
+                // 阳极块
+                const anodePositions = [-2, 0, 2];
+                anodePositions.forEach((x, i) => {
+                    const anodeGeo = new THREE.BoxGeometry(0.3, 0.3, 1);
+                    const anodeMat = new THREE.MeshStandardMaterial({
+                        color: 0xffa500,
+                        emissive: 0xffa500,
+                        emissiveIntensity: 0.3,
+                        metalness: 0.6,
+                        roughness: 0.4
+                    });
+                    const anode = new THREE.Mesh(anodeGeo, anodeMat);
+                    anode.position.set(x, -1.2, 0);
+                    group.add(anode);
+                    
+                    // 电流线
+                    const curve = new THREE.QuadraticBezierCurve3(
+                        new THREE.Vector3(x, 0, 0),
+                        new THREE.Vector3(x, -0.6, 0.3),
+                        new THREE.Vector3(x, -1.05, 0)
+                    );
+                    const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.02, 8, false);
+                    const tubeMat = new THREE.MeshStandardMaterial({
+                        color: 0x00ffc8,
+                        emissive: 0x00ffc8,
+                        emissiveIntensity: 0.8,
+                        transparent: true,
+                        opacity: 0.8
+                    });
+                    const tube = new THREE.Mesh(tubeGeo, tubeMat);
+                    group.add(tube);
+                    
+                    // 电流粒子
+                    const particleCount = 20;
+                    const pGeo = new THREE.BufferGeometry();
+                    const pPos = new Float32Array(particleCount * 3);
+                    
+                    for (let j = 0; j < particleCount; j++) {
+                        pPos[j * 3] = x + (Math.random() - 0.5) * 0.5;
+                        pPos[j * 3 + 1] = -Math.random() * 1.2;
+                        pPos[j * 3 + 2] = (Math.random() - 0.5) * 0.5;
+                    }
+                    
+                    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+                    
+                    const pMat = new THREE.PointsMaterial({
+                        color: 0x00ffc8,
+                        size: 0.05,
+                        transparent: true,
+                        opacity: 0.7,
+                        blending: THREE.AdditiveBlending
+                    });
+                    
+                    const particles = new THREE.Points(pGeo, pMat);
+                    group.add(particles);
+                });
+                
+                return group;
+            }
+            
+            // 加载GLB文件
+            loadGLBFile(file) {
+                if (!file.name.toLowerCase().endsWith('.glb') && !file.name.toLowerCase().endsWith('.gltf')) {
+                    alert('请上传GLB或GLTF格式的3D模型文件');
+                    return;
+                }
+                
+                this.showLoading(true);
+                document.getElementById('modelName').textContent = file.name;
+                document.getElementById('modelStatus').textContent = '正在解析...';
+                
+                if (typeof THREE.GLTFLoader === 'undefined') {
+                    console.error('GLTFLoader 未加载!');
+                    this.showLoading(false);
+                    alert('GLTFLoader 未加载，无法解析GLB文件。请检查网络连接后刷新页面。');
+                    return;
+                }
+                
+                const loader = new THREE.GLTFLoader();
+                const url = URL.createObjectURL(file);
+                
+                loader.load(
+                    url,
+                    (gltf) => {
+                        URL.revokeObjectURL(url);
+                        
+                        if (this.currentModel) {
+                            this.scene.remove(this.currentModel);
+                        }
+                        
+                        const model = gltf.scene;
+                        
+                        // 增强材质
+                        model.traverse((node) => {
+                            if (node.isMesh) {
+                                node.castShadow = true;
+                                node.receiveShadow = true;
+                                if (node.material) {
+                                    node.material.metalness = 0.5;
+                                    node.material.roughness = 0.5;
+                                }
+                            }
+                        });
+                        
+                        this.scene.add(model);
+                        this.currentModel = model;
+                        
+                        this.centerModel(model);
+                        this.fitCamera(model);
+                        
+                        document.getElementById('modelStatus').textContent = 'GLB模型已加载';
+                        this.showLoading(false);
+                        
+                        console.log('✅ GLB模型加载成功:', file.name);
+                    },
+                    (progress) => {
+                        if (progress.lengthComputable) {
+                            const percent = (progress.loaded / progress.total * 100).toFixed(0);
+                            document.getElementById('modelStatus').textContent = `加载中... ${percent}%`;
+                        }
+                    },
+                    (error) => {
+                        URL.revokeObjectURL(url);
+                        console.error('❌ GLB加载失败:', error);
+                        this.showLoading(false);
+                        document.getElementById('modelStatus').textContent = '加载失败';
+                        alert('模型加载失败: ' + error.message);
+                    }
+                );
+            }
+            
+            centerModel(model) {
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.sub(center);
+            }
+            
+            fitCamera(model) {
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const distance = maxDim * 2.5;
+                
+                this.camera.position.set(distance, distance * 0.7, distance);
+                this.camera.lookAt(0, 0, 0);
+                
+                if (this.controls) {
+                    this.controls.target.set(0, 0, 0);
+                    this.controls.update();
+                }
+            }
+            
+            resetCamera() {
+                this.camera.position.set(10, 8, 10);
+                if (this.controls) {
+                    this.controls.target.set(0, 0, 0);
+                    this.controls.update();
+                }
+            }
+            
+            toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    this.container.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            }
+            
+            takeScreenshot() {
+                this.renderer.render(this.scene, this.camera);
+                const link = document.createElement('a');
+                link.download = `model-${Date.now()}.png`;
+                link.href = this.renderer.domElement.toDataURL('image/png');
+                link.click();
+            }
+            
+            toggleAutoRotate() {
+                this.autoRotate = !this.autoRotate;
+                document.getElementById('rotateBtn').style.background = 
+                    this.autoRotate ? 'rgba(0, 255, 200, 0.5)' : '';
+            }
+            
+            showLoading(show) {
+                document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+            }
+            
+            showError(message) {
+                document.getElementById('loadingOverlay').innerHTML = `
+                    <div style="color: #ff3366; font-size: 1.2rem;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>${message}</p>
+                    </div>
+                `;
+            }
+            
+            onResize() {
+                const width = this.container.clientWidth;
+                const height = this.container.clientHeight;
+                
+                this.camera.aspect = width / height;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(width, height);
+            }
+            
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                
+                const time = Date.now() * 0.001;
+                
+                // 控制器更新
+                if (this.controls) {
+                    this.controls.update();
+                }
+                
+                // 自动旋转
+                if (this.autoRotate && this.currentModel) {
+                    this.currentModel.rotation.y += 0.005;
+                }
+                
+                // 粒子动画
+                if (this.particles) {
+                    this.particles.rotation.y += 0.0005;
+                    this.particles.rotation.x = Math.sin(time * 0.2) * 0.1;
+                }
+                
+                // 光源动画
+                this.glowLights.forEach((light, i) => {
+                    light.intensity = 1.5 + Math.sin(time * 2 + i) * 0.5;
+                });
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        // ============================================
+        // 初始化
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // 时间显示
+            function updateTime() {
+                const now = new Date();
+                document.getElementById('timeDisplay').textContent = 
+                    now.toLocaleString('zh-CN').replace(/\//g, '/');
+            }
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // 流量数值动画
+            function updateFlow() {
+                const value = 1150 + Math.random() * 100;
+                document.getElementById('flowValue').innerHTML = 
+                    Math.round(value) + '<span class="metric-unit">L/min</span>';
+            }
+            setInterval(updateFlow, 2000);
+            
+            // 启动3D查看器
+            window.viewer = new TechViewer();
+        });
+    </script>
+</body>
+</html>

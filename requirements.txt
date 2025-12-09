@@ -1,0 +1,9 @@
+# 注意：bpy和mathutils只在Blender环境中可用，无法通过pip安装
+# 这些依赖仅用于在Blender外部环境中运行辅助脚本
+
+numpy>=1.21.0
+Pillow>=8.3.0
+
+# Blender内置模块（无需安装）:
+# - bpy (Blender Python API)
+# - mathutils (数学工具)

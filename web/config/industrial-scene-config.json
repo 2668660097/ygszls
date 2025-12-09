@@ -1,0 +1,162 @@
+{
+  "sceneName": "工业设备数字孪生系统",
+  "version": "1.0",
+  "description": "5模块工业设备3D可视化场景 - 围绕中心布局",
+  
+  "environment": {
+    "backgroundColor": "#0a1628",
+    "ambientLightIntensity": 0.5,
+    "directionalLightIntensity": 1.0,
+    "directionalLightPosition": { "x": 50, "y": 50, "z": 30 },
+    "fogColor": "#0a1628",
+    "fogNear": 30,
+    "fogFar": 120
+  },
+  
+  "camera": {
+    "initialPosition": { "x": 18, "y": 15, "z": 18 },
+    "target": { "x": 0, "y": 1, "z": 0 },
+    "fov": 55,
+    "near": 0.1,
+    "far": 500
+  },
+  
+  "modules": [
+    {
+      "id": "module_4",
+      "name": "双球罐储存区",
+      "modelPath": "models/module_4_storage_tanks.glb",
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotation": { "x": 0, "y": 0, "z": 0 },
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "labelOffset": { "x": 0, "y": 4, "z": 0 },
+      "clickable": true,
+      "highlightColor": "#ffaa00",
+      "data": {
+        "设备编号": "TK-001/002",
+        "类型": "球形储罐",
+        "总容积": "100 m³",
+        "储存介质": "液化石油气",
+        "设计压力": "1.8 MPa",
+        "运行状态": "储存中",
+        "液位-罐1": "65%",
+        "液位-罐2": "42%",
+        "温度": "25°C"
+      }
+    },
+    {
+      "id": "module_1",
+      "name": "小型反应釜单元",
+      "modelPath": "models/module_1_reactor.glb",
+      "position": { "x": 0, "y": 0, "z": -5 },
+      "rotation": { "x": 0, "y": 0, "z": 0 },
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "labelOffset": { "x": 0, "y": 3, "z": 0 },
+      "clickable": true,
+      "highlightColor": "#00ff88",
+      "data": {
+        "设备编号": "RCT-001",
+        "类型": "反应釜",
+        "容积": "500L",
+        "设计压力": "2.5 MPa",
+        "设计温度": "200°C",
+        "运行状态": "正常",
+        "当前温度": "156°C",
+        "当前压力": "1.8 MPa"
+      }
+    },
+    {
+      "id": "module_2",
+      "name": "压缩机组",
+      "modelPath": "models/module_2_compressor.glb",
+      "position": { "x": -5, "y": 0, "z": 0 },
+      "rotation": { "x": 0, "y": 90, "z": 0 },
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "labelOffset": { "x": 0, "y": 2.5, "z": 0 },
+      "clickable": true,
+      "highlightColor": "#40e0ff",
+      "data": {
+        "设备编号": "CMP-001",
+        "类型": "往复式压缩机",
+        "功率": "150 kW",
+        "排气压力": "3.0 MPa",
+        "排气量": "50 m³/min",
+        "运行状态": "运行中",
+        "转速": "1450 rpm",
+        "振动值": "2.3 mm/s"
+      }
+    },
+    {
+      "id": "module_3",
+      "name": "主反应器系统",
+      "modelPath": "models/module_3_main_reactor.glb",
+      "position": { "x": 0, "y": 0, "z": 5 },
+      "rotation": { "x": 0, "y": 180, "z": 0 },
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "labelOffset": { "x": 0, "y": 4.5, "z": 0 },
+      "clickable": true,
+      "highlightColor": "#ff6b6b",
+      "data": {
+        "设备编号": "MR-001",
+        "类型": "主反应器",
+        "容积": "5000L",
+        "设计压力": "4.0 MPa",
+        "设计温度": "350°C",
+        "运行状态": "反应中",
+        "当前温度": "285°C",
+        "当前压力": "3.2 MPa",
+        "液位": "78%"
+      }
+    },
+    {
+      "id": "module_5",
+      "name": "换热器单元",
+      "modelPath": "models/module_5_heat_exchanger.glb",
+      "position": { "x": 5, "y": 0, "z": 0 },
+      "rotation": { "x": 0, "y": -90, "z": 0 },
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "labelOffset": { "x": 0, "y": 2.5, "z": 0 },
+      "clickable": true,
+      "highlightColor": "#9b59b6",
+      "data": {
+        "设备编号": "HX-001",
+        "类型": "管壳式换热器",
+        "换热面积": "50 m²",
+        "设计压力-壳程": "1.6 MPa",
+        "设计压力-管程": "2.5 MPa",
+        "运行状态": "换热中",
+        "热侧进口温度": "180°C",
+        "热侧出口温度": "85°C",
+        "冷侧进口温度": "25°C",
+        "冷侧出口温度": "120°C"
+      }
+    }
+  ],
+  
+  "connections": [
+    {
+      "from": "module_1",
+      "to": "module_4",
+      "type": "pipe",
+      "color": "#00ff88"
+    },
+    {
+      "from": "module_2",
+      "to": "module_4",
+      "type": "pipe",
+      "color": "#40e0ff"
+    },
+    {
+      "from": "module_3",
+      "to": "module_4",
+      "type": "pipe",
+      "color": "#ff6b6b"
+    },
+    {
+      "from": "module_5",
+      "to": "module_4",
+      "type": "pipe",
+      "color": "#9b59b6"
+    }
+  ]
+}
